@@ -1,0 +1,1330 @@
+        /* =========================================================
+           ✨ V2.0 現代化專業教育平台 Design System (大螢幕最佳化版)
+        ========================================================= */
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --success: #059669;
+            --success-light: #ecfdf5;
+            --warning: #d97706;
+            --warning-light: #fffbeb;
+            --danger: #e11d48;
+            --danger-light: #fff1f2;
+            --purple: #7c3aed;
+            --bg-body: #f1f5f9;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.02);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.04), 0 2px 4px -1px rgba(0,0,0,0.02);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.025);
+            --shadow-float: 0 20px 25px -5px rgba(0,0,0,0.05), 0 10px 10px -5px rgba(0,0,0,0.02);
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+        body { margin: 0; padding: 20px; background-color: var(--bg-body); color: var(--text-main); -webkit-font-smoothing: antialiased; }
+
+        /* 🎨 主容器與卡片 */
+        .container { 
+            max-width: 1600px; 
+            width: 95%;        
+            margin: 0 auto; 
+            background: #ffffff; 
+            padding: 30px; 
+            border-radius: 24px; 
+            box-shadow: var(--shadow-float); 
+        }
+        .card { background: #ffffff; border: 1px solid rgba(226, 232, 240, 0.6); padding: 24px; border-radius: var(--radius-lg); margin-bottom: 20px; box-shadow: var(--shadow-md); transition: transform 0.2s; }
+
+        /* 📊 統計與面板排版 (大螢幕防變形 auto-fill) */
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .stat-card { background: #f8fafc; border: 1px solid var(--border-light); padding: 18px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+        .filter-panel { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-light); margin-bottom: 15px; }
+        .batch-panel { background: #f1f5f9; border: 1px solid var(--border-light); padding: 16px; border-radius: var(--radius-md); margin-bottom: 15px; }
+        
+        .store-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); 
+            gap: 20px; 
+            margin-top: 15px; 
+        }
+
+body.student-mode .store-item { 
+    border: 1px solid #5c5344; 
+    padding: 20px; 
+    border-radius: var(--radius-md); 
+    text-align: center; 
+    background: rgba(53, 48, 38, 0.7); 
+    color: #f7eddf; 
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); 
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s, background 0.2s; 
+}
+
+body.student-mode .store-item:hover { 
+    transform: translateY(-4px); 
+    background: rgba(92, 83, 68, 0.8); 
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); 
+    border-color: #d1c7b7; 
+}
+
+body.student-mode .store-item h3, 
+body.student-mode .store-item h4, 
+body.student-mode .store-item p, 
+body.student-mode .store-item span {
+    color: #f7eddf !important; 
+}
+
+        .stock-tag-warning { display: inline-block; background: var(--warning-light); color: #b45309; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 6px; font-size: 0.85em; font-weight: bold; margin-bottom: 10px; }
+
+        /* 🏅 頁首與徽章 */
+        header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; margin-bottom: 25px; border-bottom: 1px solid var(--border-light); }
+        .badge-bar { display: flex; gap: 12px; align-items: center; }
+        .points-badge, .points-badge-total { 
+            padding: 8px 18px; border-radius: 30px; font-weight: 700; font-size: 1em; display: inline-flex; align-items: center; gap: 8px; 
+            box-shadow: inset 0 -2px 0 rgba(0,0,0,0.1); transition: transform 0.2s;
+        }
+        .points-badge:hover, .points-badge-total:hover { transform: translateY(-2px); }
+        .points-badge { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .points-badge-total { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; }
+
+        /* 🖱️ 按鈕樣式 */
+        .btn { border: none; padding: 10px 20px; border-radius: var(--radius-md); cursor: pointer; font-size: 0.95em; font-weight: 600; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2); }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 8px rgba(37, 99, 235, 0.3); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-purple { background: var(--purple); color: white; }
+        .btn-secondary { background: #f1f5f9; color: var(--text-main); border: 1px solid var(--border-light); }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85em; border-radius: 8px; }
+/* 全域/教師端預設：明亮灰色 */
+.btn:disabled {
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    cursor: not-allowed;
+    transform: none !important;
+}
+/* 學生端專屬：深咖啡色 */
+body.student-mode .btn:disabled {
+    background: rgba(45, 41, 32, 0.8) !important;
+    color: #94a3b8 !important;
+    border: 1px solid rgba(172, 155, 127, 0.3) !important;
+}
+
+        .tab-buttons { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #f1f5f9; padding: 6px; border-radius: var(--radius-lg); margin-bottom: 25px; border: none; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; cursor: pointer; border-radius: var(--radius-md); font-weight: 600; color: var(--text-muted); transition: all 0.3s; }
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active { background: white; color: var(--primary); box-shadow: var(--shadow-sm); }
+        
+        .sub-tab-btn { padding: 8px 16px; margin-right: 6px; border: 1px solid transparent; background: #f1f5f9; cursor: pointer; border-radius: 8px; font-size: 0.9em; font-weight: 600; color: var(--text-muted); transition: all 0.2s;}
+        .sub-tab-btn.active { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.95em; color: var(--text-main); }
+        .form-control { width: 100%; padding: 12px 14px; border-radius: var(--radius-md); border: 2px solid var(--border-light); font-size: 0.95em; transition: border-color 0.2s, box-shadow 0.2s; background: #f8fafc; }
+        .form-control:focus { outline: none; border-color: #93c5fd; background: #ffffff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+
+        /* 📖 護眼閱讀區塊 (大螢幕限制寬度，防眼睛疲勞) */
+        #article-body {
+            background: #fcfcf9; 
+            color: #1e293b;
+            line-height: 2.1;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            padding: 30px 40px;
+            border-radius: var(--radius-md);
+            border: 1px solid #f0eee4;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
+            white-space: pre-wrap;
+            margin: 15px auto;
+            max-width: 850px; /* 👉 限制最大寬度，置中對齊 */
+        }
+        .reading-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; background: var(--primary-light); border: 1px solid #bfdbfe; padding: 12px 18px; border-radius: var(--radius-md); margin-top: 15px; }
+        
+        .quiz-item-box { background: #ffffff; border: 1px solid var(--border-light); padding: 20px; border-radius: var(--radius-md); margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+        .option-label { display: block; margin: 10px 0; padding: 14px 18px; background: #f8fafc; border: 2px solid transparent; border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; font-size: 1.05em; }
+        .option-label:hover { background: #f1f5f9; border-color: var(--border-light); transform: translateX(4px); }
+        .option-label.correct { background: var(--success-light) !important; border-color: var(--success) !important; color: #064e3b; font-weight: bold; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.1); }
+        .option-label.incorrect { background: var(--danger-light) !important; border-color: var(--danger) !important; color: #881337; }
+        .hint-box { background: var(--warning-light); border-left: 4px solid var(--warning); padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 12px; font-size: 0.95em; color: #92400e; display: none; }
+        
+        .pirls-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8em; font-weight: 700; margin-bottom: 12px; letter-spacing: 0.5px; }
+        .pirls-retrieval { background: #e0f2fe; color: #0369a1; }
+        .pirls-inference { background: #fef3c7; color: #b45309; }
+        .pirls-interpretation { background: #f3e8ff; color: #6b21a8; }
+        .pirls-evaluation { background: #ffe4e6; color: #be123c; }
+        
+        .status-tag { padding: 4px 10px; border-radius: 20px; font-size: 0.8em; font-weight: 700; display: inline-block; }
+        .tag-published { background: #e2e8f0; color: #334155; }
+        .tag-recommend { background: var(--warning-light); color: #b45309; border: 1px solid #fde68a; }
+
+
+        /* 🎨 學生端文章卡片：三個層級專屬標籤 (加入 !important 強制覆蓋預設樣式) */
+        .badge-class-priority { 
+            background: #fef08a !important; 
+            color: #b45309 !important; 
+            border: 1px solid #fde047 !important; 
+        }
+        
+        .badge-grade-recommend { 
+            background: #fce7f3 !important; 
+            color: #be185d !important; 
+            border: 1px solid #fbcfe8 !important; 
+        }
+        
+        .badge-explore { 
+            background: #e0f2fe !important; 
+            color: #0369a1 !important; 
+            border: 1px solid #bae6fd !important; 
+        }
+
+        /* 🔘 置中分頁按鈕 */
+        .pagination-container {
+            display: flex; justify-content: center; align-items: center; gap: 15px;
+            margin-top: 30px; margin-bottom: 20px; width: 100%;
+        }
+        .page-btn {
+            background: #ffffff; border: 1px solid var(--border-light); color: var(--text-main);
+            padding: 8px 20px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 0.95em;
+            transition: all 0.2s ease; box-shadow: var(--shadow-sm);
+        }
+        .page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #f8fafc; box-shadow: none; }
+        .page-info { font-weight: 700; color: var(--text-muted); font-size: 0.95em; background: #f1f5f9; padding: 6px 16px; border-radius: 12px; }
+
+
+
+        /* 💻 並排作答區動態調整 */
+        .reading-quiz-layout { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+        @media (min-width: 950px) {
+            .reading-quiz-layout { 
+                grid-template-columns: minmax(0, 900px) minmax(400px, 1fr); /* 👉 動態配置閱讀與作答空間 */
+                justify-content: center;
+            }
+            .reading-quiz-layout > #article-card {
+                margin-bottom: 0; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; 
+                border-right: 1px solid var(--border-light); border-radius: var(--radius-lg) 0 0 var(--radius-lg); box-shadow: none;
+            }
+            .reading-quiz-layout > #quiz-card { margin-bottom: 0; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; box-shadow: none; border-left: none; }
+            .reading-quiz-layout > .card { border: 1px solid var(--border-light); box-shadow: var(--shadow-lg); }
+        }
+
+        /* 📱 手機版專屬 RWD */
+        @media (max-width: 768px) {
+            .container { padding: 16px !important; width: 100%; border-radius: 0; box-shadow: none; }
+            header { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .badge-bar { width: 100%; justify-content: space-between; }
+            .points-badge, .points-badge-total { flex: 1; justify-content: center; font-size: 0.9em; }
+            .tab-buttons { display: flex; flex-direction: column; width: 100%; }
+            .tab-btn { width: 100%; text-align: center; }
+            .article-grid-layout { display: flex !important; flex-direction: column !important; gap: 16px !important; }
+            .diff-selector { flex-direction: column; gap: 12px; }
+            table.data-table { display: block; overflow-x: auto; white-space: nowrap; }
+            #article-body { padding: 16px; font-size: 1rem; max-width: 100%; }
+        }
+
+/* 🖨️ 列印樣式（學習單與個人 A4 報告徹底解耦） */
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            body { background: white; margin: 0; padding: 0; color: #000; }
+
+            /* 1. 學習單列印模式 (body.printing-worksheet) */
+            body.printing-worksheet > *:not(#print-area) { display: none !important; }
+            body.printing-worksheet #print-area {
+                display: block !important;
+                position: static !important;
+                width: 210mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            body.printing-worksheet .print-card {
+                width: 210mm !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 12mm 14mm !important;
+            }
+            body.printing-worksheet .ws-page-break {
+                page-break-before: always !important;
+                break-before: page !important;
+                padding-top: 16mm !important;
+            }
+
+            /* 2. 個人 A4 報告列印模式 (body.printing-report) */
+            body.printing-report > *:not(#print-area) { display: none !important; }
+            body.printing-report #print-area {
+                display: block !important;
+                visibility: visible !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 10mm !important;
+                box-sizing: border-box !important;
+                background: #ffffff !important;
+            }
+            body.printing-report #print-area * { visibility: visible !important; }
+            body.printing-report .print-card {
+                border: 2px solid #000;
+                padding: 2mm 4mm !important;
+                margin-bottom: 12px;
+                border-radius: 8px;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            body.printing-report .print-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 12px; }
+            body.printing-report .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            body.printing-report .print-table th,
+            body.printing-report .print-table td { border: 1px solid #000; padding: 4px 5px !important; line-height: 1.25 !important; font-size: 9.2pt !important; }
+            body.printing-report .print-table th { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.printing-report .page-break { page-break-after: always !important; break-after: page !important; }
+        }
+
+        @media screen { #print-area { display: none; } }
+
+        /* =========================================================
+           🛠️ 教師端：管理表格排版修正 (1600px 最佳化)
+        ========================================================= */
+        .filter-panel .form-control { width: auto; min-width: 140px; }
+        .filter-panel .btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; margin: 0; padding: 0 20px; white-space: nowrap; min-width: max-content; }
+        
+        td.action-cell { vertical-align: middle; min-width: 250px; }
+        /* 將按鈕統一靠左對齊，並消除灰底框以節省空間與視覺干擾 */
+        .action-btn-group { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 8px; justify-content: flex-start; }
+        .print-control-group { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; justify-content: flex-start; background: transparent; padding: 0; border: none; }
+        .print-control-group select { flex: 1; min-width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85em; margin: 0; outline: none; background: white; }
+        .print-control-group .btn { margin: 0; white-space: nowrap; height: auto; padding: 6px 12px; }
+
+        table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 15px; background: white; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-light); }
+        table.data-table th, table.data-table td { padding: 16px 20px; font-size: 0.95em; border-bottom: 1px solid var(--border-light); vertical-align: middle !important; }
+        table.data-table th { background-color: #f8fafc; color: var(--text-main); font-weight: 700; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.5px; text-align: center !important; }
+        table.data-table tr:last-child td { border-bottom: none; }
+        table.data-table tbody tr:hover { background-color: #f1f5f9; }
+        
+        /* 1. 預設所有 data-table 內容置中，且表頭強制不換行，讓瀏覽器自動分配最佳寬度 */
+        table.data-table td { text-align: center; }
+        table.data-table th { white-space: nowrap; }
+        
+        /* 2. 僅針對「篇章上下架管理」的表格，套用特定的欄位寬度與靠左對齊 */
+        .table-article-management td:nth-child(2) { text-align: left; }
+        .table-article-management th:nth-child(1) { width: 80px; }
+        .table-article-management th:nth-child(2) { width: 22%; }
+        .table-article-management th:nth-child(3) { width: 9%; }
+        .table-article-management th:nth-child(4) { width: 9%; }
+        .table-article-management th:nth-child(5) { width: 9%; }
+        .table-article-management th:nth-child(6) { width: 12%; }
+        .table-article-management th:nth-child(7) { width: 11%; }
+        .table-article-management th:nth-child(8) { width: 28%; min-width: 260px; }
+
+        /* 3. 確保操作按鈕區不會被過度擠壓（讓編輯/刪除按鈕能自然並排） */
+        td.action-cell, table.data-table td:last-child { min-width: max-content; }
+
+        /* =========================================================
+           📈 診斷與成績報表專用表格排版 (Diagnostic Table)
+        ========================================================= */
+        /* 取消掉所有強制的置中對齊 */
+        table.diag-table td {
+            text-align: left !important;
+            vertical-align: middle !important;
+            padding: 16px 24px !important;
+            line-height: 1.6;
+        }
+        
+        table.diag-table th {
+            text-align: left !important;
+            background-color: #f8fafc;
+            padding: 12px 24px !important;
+        }
+
+/* 讓最左側的「維度」和中間的「答對率」置中會比較好看 */
+        table.diag-table th:nth-child(1), table.diag-table td:nth-child(1),
+        table.diag-table th:nth-child(3), table.diag-table td:nth-child(3) {
+            text-align: center !important;
+        }
+
+        /* 精準分配欄位寬度 (把最多的空間留給「題目」) */
+        table.diag-table th:nth-child(1) { width: 15%; } /* 維度 */
+        table.diag-table th:nth-child(2) { width: 55%; } /* 題目 (獲得最大空間) */
+        table.diag-table th:nth-child(3) { width: 10%; } /* 答對率 */
+        table.diag-table th:nth-child(4) { width: 20%; } /* 選項分佈 */
+
+        /* 選項分佈的排版優化：使用等寬字體並靠左對齊，方便比較數據 */
+        .option-stats {
+            display: inline-block;
+            text-align: left;
+            font-family: 'Courier New', Courier, monospace; /* 等寬字體讓數字對齊 */
+            font-size: 0.95em;
+            color: #475569;
+        }
+
+
+        /* =========================================================
+           📜 學生端：個人閱讀歷程表格排版 (獨立設定，防止變形)
+        ========================================================= */
+        /* 1. 取消繼承自教師表格的怪異欄位寬度 */
+        table.student-history-table th:nth-child(1) { width: 22%; text-align: left !important; } /* 篇章標題 (最長，靠左) */
+        table.student-history-table th:nth-child(2) { width: 12%; text-align: center !important; } /* 範疇 */
+        table.student-history-table th:nth-child(3) { width: 15%; text-align: center !important; } /* 難度層次 */
+        table.student-history-table th:nth-child(4) { width: 10%; text-align: center !important; } /* 閱讀用時 */
+        table.student-history-table th:nth-child(5) { width: 10%; text-align: center !important; } /* 獲得積分 */
+        table.student-history-table th:nth-child(6) { width: 13%; text-align: center !important; } /* 完成日期 */
+        table.student-history-table th:nth-child(7) { width: 18%; text-align: center !important; } /* 操作 (按鈕) */
+
+        /* 2. 內容對齊：除了篇章標題靠左，其餘置中 */
+        table.student-history-table td:nth-child(1) { text-align: left !important; }
+        table.student-history-table td:nth-child(2) { text-align: center !important; }
+        table.student-history-table td:nth-child(3) { text-align: center !important; }
+        table.student-history-table td:nth-child(4) { text-align: center !important; }
+        table.student-history-table td:nth-child(5) { text-align: center !important; }
+        table.student-history-table td:nth-child(6) { text-align: center !important; }
+        table.student-history-table td:nth-child(7) { text-align: left !important; }
+        
+        /* 3. 確保操作按鈕在儲存格內完全置中 */
+        table.student-history-table td:nth-child(7) {
+            display: table-cell;
+            vertical-align: middle;
+        }
+        table.student-history-table td:nth-child(7) .btn {
+            margin: 0 auto;
+            display: inline-flex;
+        }
+
+
+        /* =========================================================
+           🏆 榮譽徽章館：獨立大方格設計 (強制套用版)
+        ========================================================= */
+        .badges-container { 
+            display: grid !important; 
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; 
+            gap: 20px !important; 
+            margin-top: 20px !important; 
+        }
+        
+        .badge-card { 
+            display: flex !important; 
+            flex-direction: column !important; /* 強制垂直排列 */
+            align-items: center !important; 
+            justify-content: center !important;
+            text-align: center !important;
+            padding: 30px 20px !important; 
+            border-radius: 16px !important; 
+            border: 2px solid #e2e8f0 !important; 
+            background: #ffffff !important; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05) !important; 
+            transition: all 0.3s ease !important; 
+        }
+        
+        /* ✨ 已解鎖：金色外框與微漸層發光 */
+        .badge-card.earned { 
+            border-color: #fde047 !important; 
+            background: linear-gradient(145deg, #fffbeb 0%, #ffffff 100%) !important;
+            box-shadow: 0 10px 15px -3px rgba(250, 204, 21, 0.2) !important;
+        }
+        .badge-card.earned:hover {
+            transform: translateY(-5px) !important;
+        }
+        
+        /* 🔒 未解鎖：明顯的灰階與虛線框 */
+        .badge-card.locked { 
+            opacity: 0.5 !important; 
+            filter: grayscale(100%) !important; 
+            background: #f8fafc !important; 
+            border-style: dashed !important; 
+        }
+        
+        /* 放大圖示 */
+        .badge-icon-wrapper {
+            font-size: 3.5em !important; 
+            margin-bottom: 15px !important;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1)) !important;
+        }
+
+        /* =========================================================
+           🎯 學生端：難度選擇面板排版 (Difficulty Selector)
+        ========================================================= */
+        .diff-selector { 
+            display: grid !important; 
+            grid-template-columns: repeat(3, 1fr) !important; /* 強制分成三欄並排 */
+            gap: 16px !important; 
+            margin-top: 20px !important; 
+            margin-bottom: 25px !important;
+        }
+        
+        .diff-btn { 
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 20px 15px !important; 
+            border: 2px solid var(--border-light) !important; 
+            background: white !important; 
+            border-radius: var(--radius-lg) !important; 
+            cursor: pointer !important; 
+            text-align: center !important; 
+            transition: all 0.2s ease !important; 
+            box-shadow: var(--shadow-sm) !important; 
+        }
+        
+        .diff-btn:hover { 
+            border-color: #93c5fd !important; 
+            transform: translateY(-2px) !important;
+            box-shadow: var(--shadow-md) !important;
+        }
+        
+        .diff-btn.selected { 
+            border-color: var(--primary) !important; 
+            background: var(--primary-light) !important; 
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1) !important; 
+        }
+        
+        /* 難度卡片內的文字排版 */
+        .diff-btn strong {
+            font-size: 1.2em !important;
+            color: #1e293b !important;
+            margin-bottom: 8px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+        }
+        
+        .diff-btn small { 
+            display: block !important; 
+            color: var(--text-muted) !important; 
+            font-size: 0.9em !important; 
+            line-height: 1.5 !important; 
+        }
+        
+        /* 手機版改為直排 */
+        @media (max-width: 768px) {
+            .diff-selector { 
+                grid-template-columns: 1fr !important; 
+            }
+        }
+
+        /* 🌟 升級挑戰橫幅與懸浮視窗專用動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes pulseGlow {
+            0% { opacity: 0.3; transform: scale(0.98); }
+            50% { opacity: 0.8; transform: scale(1.02); }
+            100% { opacity: 0.3; transform: scale(0.98); }
+        }
+        .banner-btn-hover:hover {
+            transform: scale(1.05) !important;
+        }
+
+        /* =========================================================
+           🅰️ 字體縮放控制器專用樣式
+        ========================================================= */
+body.student-mode .font-control-group {
+    display: inline-flex;
+    gap: 4px;
+    background-color: rgba(45, 41, 32, 0.6);
+    color: #f7eddf !important;
+    border: 1px solid rgba(172, 155, 127, 0.4);
+    padding: 5px;
+    border-radius: 8px;
+    align-items: center;
+}
+
+body.student-mode .font-control-group span,
+body.student-mode .font-control-group label {
+    color: #f7eddf !important;
+}
+
+body.student-mode .font-control-group .btn {
+    min-width: 40px;
+    font-weight: bold;
+    font-size: 1em;
+}
+
+/* =========================================================
+   📚 學生閱讀區塊 5.0 (極緻清爽・半透明範疇標籤系統)
+========================================================= */
+
+/* --- 大區塊容器 (保持高質感底色與圓角) --- */
+.article-zone {
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 30px;
+    border: 1px solid;
+}
+/* 1. 班級優先推薦 (微風淺橘) */
+.zone-class { 
+    background-color: #fffbeb; 
+    border-color: #fde68a; 
+}
+.zone-class .zone-title { color: #b45309; }
+
+/* 2. 年級精選建議 (晨露淺粉) */
+.zone-grade { 
+    background-color: #fdf2f8; 
+    border-color: #fbcfe8; 
+}
+.zone-grade .zone-title { color: #be185d; }
+
+/* 3. 其他探索篇章 (晴空微藍) */
+.zone-other { 
+    background-color: #f0f9ff; 
+    border-color: #bae6fd; 
+}
+.zone-other .zone-title { color: #0369a1; }
+
+/* 區塊標題樣式 */
+.zone-title {
+    font-size: 1.35em;
+    font-weight: 800;
+    margin: 0 0 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px dashed rgba(0,0,0,0.06);
+    padding-bottom: 15px;
+}
+
+/* 網格系統 (iPad 最佳化寬度) */
+.zone-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+/* --- 🌟 學生文章卡片：極緻純白浮凸設計 --- */
+.article-box {
+    background: #ffffff !important;
+    padding: 22px 20px 20px 20px !important; /* 調整內距，給上方小標籤呼吸空間 */
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 4px 12px -2px rgba(0,0,0,0.03), 0 2px 6px -2px rgba(0,0,0,0.02) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* 讓內容靠左對齊 */
+}
+
+/* 卡片觸控與懸停動畫 */
+.article-box:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 12px 20px -5px rgba(0,0,0,0.06), 0 6px 8px -6px rgba(0,0,0,0.03) !important;
+    transform: translateY(-4px);
+}
+
+/* --- 🌟 縮小、減淡的「精緻範疇小標籤」 --- */
+.article-box-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px !important; /* 大幅縮減內距，讓標籤變小巧 */
+    border-radius: 6px !important; /* 稍帶圓角，比大圓角更具書本精緻感 */
+    font-size: 0.78em !important;   /* 字體縮小 */
+    font-weight: 600 !important;     /* 字重微調，避免過粗 */
+    margin-bottom: 12px !important; /* 與文章標題拉開優雅的間距 */
+}
+
+/* --- 🎨 莫蘭迪半透明色彩系統 (低飽和、高質感) --- */
+
+/* 預設分類 (質感灰) */
+.cat-default { 
+    background-color: rgba(100, 116, 139, 0.12) !important;
+    color: #475569 !important;
+}
+
+/* 重新挑戰標籤 (維持溫暖淡紅) */
+.cat-retake {
+    background-color: rgba(239, 68, 68, 0.12) !important;
+    color: #dc2626 !important;
+}
+
+
+/* --- 文章主標題：優雅、清晰、易讀 --- */
+.article-box-title {
+    font-weight: 700 !important;
+    font-size: 1.12em !important; /* 略微修小標題，使整體比例更和諧 */
+    color: #1e293b !important;
+    margin: 0 !important;
+    line-height: 1.45 !important;
+    word-break: break-all;
+}
+    /* =========================================================
+       👨‍🏫 教師專屬：明亮辦公模式 (補回遺失的白底樣式)
+       ========================================================= */
+    /* 1. 恢復明亮背景 */
+    body.teacher-mode {
+        background: #f1f5f9 !important; 
+        color: #334155 !important;
+    }
+    
+    /* 2. 恢復白色實體卡片，移除毛玻璃 */
+    body.teacher-mode .card, 
+    body.teacher-mode .filter-panel, 
+    body.teacher-mode .batch-panel {
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05) !important;
+        color: #334155 !important;
+    }
+
+    /* 3. 恢復深色標題文字 */
+    body.teacher-mode h1, body.teacher-mode h2, body.teacher-mode h3, 
+    body.teacher-mode h4, body.teacher-mode h5, body.teacher-mode label, 
+    body.teacher-mode strong {
+        color: #1e293b !important;
+        text-shadow: none !important;
+    }
+
+    /* 4. 恢復下拉選單與輸入框的白底黑字 (強制解鎖 ID 綁定) */
+    body.teacher-mode .form-control, 
+    body.teacher-mode .filter-ctrl,
+    body.teacher-mode option,
+    body.teacher-mode #filter-article-category,
+    body.teacher-mode #filter-article-grade,
+    body.teacher-mode #filter-article-target-class,
+    body.teacher-mode #filter-article-status,
+    body.teacher-mode #article-keyword-input {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        border: 1px solid #cbd5e1 !important;
+        outline: none !important;
+    }
+    body.teacher-mode .form-control:focus, 
+    body.teacher-mode .filter-ctrl:focus,
+    body.teacher-mode #filter-article-category:focus,
+    body.teacher-mode #filter-article-grade:focus,
+    body.teacher-mode #filter-article-target-class:focus,
+    body.teacher-mode #filter-article-status:focus,
+    body.teacher-mode #article-keyword-input:focus {
+        background: #ffffff !important;
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+    }
+    body.teacher-mode .filter-label,
+    body.teacher-mode .filter-panel label {
+        color: #475569 !important;
+    }
+
+    /* 5. 恢復表格的明亮專業感 */
+    body.teacher-mode table.data-table,
+    body.teacher-mode table.table-article-management {
+        background: #ffffff !important;
+        color: #334155 !important;
+        border: 1px solid #e2e8f0 !important;
+    }
+    body.teacher-mode table.data-table th,
+    body.teacher-mode table.table-article-management th {
+        background: #f8fafc !important;
+        color: #475569 !important;
+        border-bottom: 2px solid #cbd5e1 !important;
+    }
+    body.teacher-mode table.data-table td,
+    body.teacher-mode table.table-article-management td {
+        background: transparent !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        color: #334155 !important;
+    }
+    body.teacher-mode table.data-table tbody tr:hover td,
+    body.teacher-mode table.table-article-management tbody tr:hover td {
+        background-color: #f1f5f9 !important;
+        color: #1e293b !important;
+    }
+
+    /* 6. 恢復分頁按鈕的明亮風格 */
+    body.teacher-mode .sub-tab-btn, 
+    body.teacher-mode .tab-btn {
+        background: #f1f5f9 !important;
+        color: #475569 !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+    body.teacher-mode .sub-tab-btn.active, 
+    body.teacher-mode .tab-btn.active {
+        background: #3b82f6 !important; 
+        color: #ffffff !important;
+        border-color: #2563eb !important;
+        box-shadow: none !important;
+    }
+
+    /* 7. 移除按鈕的地下城發光特效 */
+    body.teacher-mode .btn-purple,
+    body.teacher-mode .btn-warning,
+    body.teacher-mode .btn-success,
+    body.teacher-mode .btn-secondary {
+        box-shadow: none !important;
+    }
+    body.teacher-mode .btn-purple:hover,
+    body.teacher-mode .btn-warning:hover,
+    body.teacher-mode .btn-success:hover {
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
+    }
+    
+    /* 8. 恢復提示區塊的白底 */
+    body.teacher-mode #quiz-placeholder {
+        background: #f8fafc !important;
+        border: 2px dashed #cbd5e1 !important;
+        color: #64748b !important;
+    }
+    
+    /* 9. 移除文章卡片的暗黑效果 */
+    body.teacher-mode .article-box {
+        background: #ffffff !important;
+        border-color: #e2e8f0 !important;
+    }
+    body.teacher-mode .article-box-title { color: #1e293b !important; }
+
+
+
+/* =========================================================
+       🔮 學生專屬：護眼暖黑/咖啡色風 (配合圖片文本與頂部一致)
+       ========================================================= */
+
+    /* 1. 主背景 (改為深咖啡/炭黑色漸層，消除魔幻紫) */
+    body.student-mode {
+        background: linear-gradient(135deg, #1a1712 0%, #2b261e 50%, #15130f 100%) !important;
+        background-attachment: fixed !important;
+        color: #e2e8f0 !important;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* 消除框中框 */
+    body.student-mode .container {
+        background: transparent !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    /* 2. 頂部標題、難度選單卡片與頁面區塊 (配合深色主題) */
+    body.student-mode .card,
+    body.student-mode #tab-store,
+    body.student-mode header {
+        background: rgba(53, 48, 38, 0.7) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid #5c5344 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(92, 83, 68, 0.1) !important;
+        color: #f8fafc !important;
+    }
+
+    /* 確保所有標題在暗色下可讀 */
+    body.student-mode h1, body.student-mode h2, body.student-mode h3,
+    body.student-mode h4, body.student-mode h5, body.student-mode label,
+    body.student-mode strong {
+        color: #f1f5f9 !important;
+    }
+
+    /* =========================================================
+       📱 iPad / 觸控裝置專屬優化 (維持不變)
+       ========================================================= */
+    @media (hover: none) and (pointer: coarse) {
+        body.student-mode .tab-buttons,
+        body.student-mode .badge-bar,
+        body.student-mode .diff-selector,
+        body.student-mode .option-label,
+        body.student-mode .article-box {
+            -webkit-user-select: none !important;
+            user-select: none !important;
+        }
+
+        body.student-mode .btn,
+        body.student-mode .tab-btn,
+        body.student-mode .option-label {
+            min-height: 48px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body.student-mode .option-label:active,
+        body.student-mode .article-box:active,
+        body.student-mode .diff-btn:active {
+            transform: scale(0.98) !important;
+            transition: transform 0.1s !important;
+        }
+    }
+
+    /* =========================================================
+       🔍 下拉選單、輸入框與按鈕 (暖灰/咖啡邊框)
+       ========================================================= */
+    body.student-mode .form-control,
+    body.student-mode select,
+    body.student-mode input[type="text"],
+    body.student-mode input[type="date"],
+    body.student-mode input[type="number"],
+    body.student-mode .filter-ctrl {
+        background-color: rgba(45, 41, 32, 0.6) !important;
+        color: #f8fafc !important;
+        border: 1px solid rgba(172, 155, 127, 0.4) !important;
+        border-radius: 10px !important;
+    }
+    body.student-mode .form-control:focus,
+    body.student-mode select:focus,
+    body.student-mode input:focus,
+    body.student-mode .filter-ctrl:focus {
+        background-color: rgba(53, 48, 38, 0.9) !important;
+        border-color: #d1c7b7 !important;
+        box-shadow: 0 0 12px rgba(172, 155, 127, 0.4) !important;
+        outline: none !important;
+    }
+    body.student-mode option {
+        background-color: #423c30 !important;
+        color: #f8fafc !important;
+    }
+
+    /* 🗂️ 表格暗黑化 */
+    body.student-mode .data-table,
+    body.student-mode table {
+        background-color: rgba(45, 41, 32, 0.4) !important;
+        color: #e2e8f0 !important;
+        border: none !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;
+    }
+    body.student-mode .data-table th,
+    body.student-mode table th {
+        background-color: rgba(66, 60, 48, 0.8) !important;
+        color: #f8fafc !important;
+        border-bottom: 2px solid #d1c7b7 !important;
+    }
+    body.student-mode .data-table td,
+    body.student-mode table td {
+        background-color: transparent !important;
+        border-bottom: 1px solid rgba(172, 155, 127, 0.15) !important;
+        color: #e2e8f0 !important;
+    }
+    body.student-mode .data-table tbody tr:hover td,
+    body.student-mode table tbody tr:hover td {
+        background-color: rgba(92, 83, 68, 0.7) !important;
+        color: #ffffff !important;
+    }
+    body.student-mode .data-table tbody tr:hover td *,
+    body.student-mode table tbody tr:hover td * {
+        color: #ffffff !important;
+    }
+
+    /* 分頁標籤按鈕 (Tabs) */
+    body.student-mode .tab-buttons { background: transparent !important; }
+    body.student-mode .tab-btn {
+        background: rgba(45, 41, 32, 0.5) !important;
+        color: #cbd5e1 !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    body.student-mode .tab-btn.active {
+        background: linear-gradient(135deg, #736856, #5c5344) !important;
+        color: #ffffff !important;
+        border-color: #d1c7b7 !important;
+        box-shadow: 0 0 15px rgba(115, 104, 86, 0.4) !important;
+    }
+
+    /* =========================================================
+       ⚔️ 難度選擇按鈕 (綠 ➔ 藍 ➔ 紫 RPG 稀有度配色)
+       ========================================================= */
+    body.student-mode .diff-btn {
+        background: rgba(53, 48, 38, 0.7) !important;
+        border: 2px solid rgba(172, 155, 127, 0.4) !important;
+        color: #f1f5f9 !important;
+        border-radius: 16px !important;
+    }
+    body.student-mode .diff-btn strong { color: #ffffff !important; }
+    body.student-mode .diff-btn small { color: #cbd5e1 !important; }
+
+    /* 初階按鈕 (治癒之綠) */
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode #diff-low:hover { border-color: rgba(16, 185, 129, 0.8) !important; background: rgba(16, 185, 129, 0.15) !important; }
+    }
+    body.student-mode #diff-low.selected { border-color: #34d399 !important; background: rgba(16, 185, 129, 0.25) !important; box-shadow: 0 0 20px rgba(16, 185, 129, 0.3) !important; }
+
+    /* 進階按鈕 (奧術之藍) */
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode #diff-medium:hover { border-color: rgba(59, 130, 246, 0.8) !important; background: rgba(59, 130, 246, 0.15) !important; }
+    }
+    body.student-mode #diff-medium.selected { border-color: #60a5fa !important; background: rgba(59, 130, 246, 0.25) !important; box-shadow: 0 0 20px rgba(59, 130, 246, 0.3) !important; }
+
+    /* 高階按鈕 (史詩之紫) */
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode #diff-high:hover { border-color: rgba(139, 92, 246, 0.8) !important; background: rgba(139, 92, 246, 0.15) !important; }
+    }
+    body.student-mode #diff-high.selected { border-color: #a78bfa !important; background: rgba(139, 92, 246, 0.25) !important; box-shadow: 0 0 20px rgba(168, 85, 247, 0.3) !important; }
+
+    /* =========================================================
+       🗺️ 文章分類光暈 (紅 ➔ 青 ➔ 粉)
+       ========================================================= */
+    body.student-mode .article-box {
+        background: rgba(53, 48, 38, 0.7) !important;
+        border-color: rgba(172, 155, 127, 0.4) !important;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode .article-box:hover {
+            background: rgba(92, 83, 68, 0.8) !important;
+            border-color: rgba(209, 199, 183, 0.8) !important;
+            transform: translateY(-3px);
+        }
+    }
+    body.student-mode .article-box-title { color: #ffffff !important; }
+    
+    /* 班級優先推薦區塊 (烈焰橘 Orange) */
+    body.student-mode .zone-class { 
+        background: rgba(249, 115, 22, 0.12) !important; 
+        border: 1px solid rgba(249, 115, 22, 0.5) !important; 
+        box-shadow: inset 0 0 20px rgba(249, 115, 22, 0.15) !important;
+        border-radius: 12px; padding: 16px !important; margin-bottom: 24px !important; transition: all 0.3s ease;
+    }
+    body.student-mode .zone-class:hover { border-color: rgba(249, 115, 22, 0.8) !important; box-shadow: inset 0 0 30px rgba(249, 115, 22, 0.25), 0 0 15px rgba(249, 115, 22, 0.3) !important; }
+    body.student-mode .zone-class .zone-title { color: #fdba74 !important; border-bottom: 2px solid rgba(249, 115, 22, 0.5) !important; text-shadow: 0 0 10px rgba(253, 186, 116, 0.6); padding-bottom: 8px; margin-bottom: 16px; }
+
+    /* 年級精選建議區塊 (星光青 Cyan) */
+    body.student-mode .zone-grade { 
+        background: rgba(6, 182, 212, 0.12) !important; 
+        border: 1px solid rgba(6, 182, 212, 0.5) !important; 
+        box-shadow: inset 0 0 20px rgba(6, 182, 212, 0.15) !important;
+        border-radius: 12px; padding: 16px !important; margin-bottom: 24px !important; transition: all 0.3s ease;
+    }
+    body.student-mode .zone-grade:hover { border-color: rgba(6, 182, 212, 0.8) !important; box-shadow: inset 0 0 30px rgba(6, 182, 212, 0.25), 0 0 15px rgba(6, 182, 212, 0.3) !important; }
+    body.student-mode .zone-grade .zone-title { color: #67e8f9 !important; border-bottom: 2px solid rgba(6, 182, 212, 0.5) !important; text-shadow: 0 0 10px rgba(103, 232, 249, 0.6); padding-bottom: 8px; margin-bottom: 16px; }
+
+    /* 其他探索篇章區塊 (櫻花玫瑰 Rose) */
+    body.student-mode .zone-other { 
+        background: rgba(225, 29, 72, 0.12) !important; 
+        border: 1px solid rgba(225, 29, 72, 0.5) !important; 
+        box-shadow: inset 0 0 20px rgba(225, 29, 72, 0.15) !important;
+        border-radius: 12px; padding: 16px !important; margin-bottom: 24px !important; transition: all 0.3s ease;
+    }
+    body.student-mode .zone-other:hover { border-color: rgba(225, 29, 72, 0.8) !important; box-shadow: inset 0 0 30px rgba(225, 29, 72, 0.25), 0 0 15px rgba(225, 29, 72, 0.3) !important; }
+    body.student-mode .zone-other .zone-title { color: #fda4af !important; border-bottom: 2px solid rgba(225, 29, 72, 0.5) !important; text-shadow: 0 0 10px rgba(253, 164, 175, 0.6); padding-bottom: 8px; margin-bottom: 16px; }
+
+    /* =========================================================
+       🎖️ 榮譽徽章館
+       ========================================================= */
+    body.student-mode .badge-card { background: rgba(30, 27, 75, 0.5) !important; border-color: rgba(139, 92, 246, 0.3) !important; }
+    body.student-mode .badge-card.earned {
+        background: linear-gradient(145deg, rgba(245, 158, 11, 0.2) 0%, rgba(46, 16, 101, 0.7) 100%) !important;
+        border-color: rgba(245, 158, 11, 0.8) !important;
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.3) !important;
+    }
+    body.student-mode .badge-card.locked { background: rgba(15, 23, 42, 0.3) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+    body.student-mode .badge-card div { color: #ffffff !important; }
+    body.student-mode .badge-card.locked div { color: #94a3b8 !important; }
+
+ /* =========================================================
+       ⚠️ 護眼保護區：實際閱讀文章與測驗的區塊 ( SEN友善 )
+       ========================================================= */
+    body.student-mode .reading-area,
+    body.student-mode #article-card {
+        background: #423c30 !important;
+        color: #f7eddf !important;
+        border-radius: 16px !important;
+        border: 2px solid #5c5344 !important;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    body.student-mode #quiz-card {
+        background: #353026 !important;
+        color: #f7eddf !important;
+        border-radius: 16px !important;
+        border: 2px solid #5c5344 !important;
+    }
+
+    body.student-mode #article-title, body.student-mode #quiz-title,
+    body.student-mode #article-card h3, body.student-mode #quiz-card h4 {
+        color: #f7eddf !important; text-shadow: none !important;
+    }
+
+    body.student-mode #article-body {
+        background: transparent !important; color: #f7eddf !important; border: none !important;
+        font-weight: 500 !important; line-height: 2 !important; letter-spacing: 0.5px !important; padding: 10px 0 !important;
+    }
+
+    body.student-mode .quiz-item-box {
+        background: #4a4437 !important; border: 1px solid #736856 !important; color: #f7eddf !important; box-shadow: 0 2px 4px rgba(0,0,0,0.02) !important;
+    }
+    body.student-mode .quiz-item-box p { color: #f7eddf !important; font-weight: 700 !important; }
+
+    body.student-mode .option-label {
+        background: #5c5344 !important; color: #f7eddf !important; border: 2px solid transparent !important; font-weight: 600 !important;
+        border-radius: 12px !important;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode .option-label:hover { background: #736856 !important; border-color: #d1c7b7 !important; color: #f7eddf !important; }
+    }
+
+    body.student-mode .option-label.correct { background: #ecfdf5 !important; border-color: #10b981 !important; color: #065f46 !important; }
+    body.student-mode .option-label.incorrect { background: #fef2f2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+
+body.student-mode .option-label.selected-option {
+        background: #736856 !important;
+        border-color: #a89a80 !important;
+        color: #f7eddf !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 8px rgba(172, 155, 127, 0.2) !important;
+    }
+
+   body.student-mode .option-label.selected-option {
+        background: #736856 !important;
+        border-color: #a89a80 !important;
+        color: #f7eddf !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 8px rgba(172, 155, 127, 0.2) !important;
+    }
+
+    body.student-mode #quiz-placeholder {
+        background: rgba(45, 41, 32, 0.4) !important; border: 2px dashed rgba(172, 155, 127, 0.4) !important; color: #e2e8f0 !important;
+    }
+    body.student-mode #difficulty-preview-box {
+        background: rgba(45, 41, 32, 0.5) !important; border: 1px solid rgba(172, 155, 127, 0.3) !important;
+    }
+body.student-mode #difficulty-preview-box h5, body.student-mode #preview-title {
+        color: #f7eddf !important;
+    }
+body.student-mode #difficulty-preview-box div, body.student-mode #preview-content { color: #f8fafc !important; } 
+
+
+    /* 2. 字數統計底色調整 */
+    body.student-mode #current-word-count {
+        background: #353026 !important;
+        color: #d1c7b7 !important;
+        border: 1px solid #5c5344 !important;
+    }
+
+    /* 3. 灰色說明字體調亮 */
+    body.student-mode #quiz-card small {
+        color: #d1c7b7 !important;
+    }
+    
+    @media (hover: hover) and (pointer: fine) {
+        body.student-mode .option-label:hover { background: #f3e8ff !important; border-color: #a855f7 !important; color: #1e293b !important; }
+    }
+    
+    body.student-mode .option-label.correct { background: #ecfdf5 !important; border-color: #10b981 !important; color: #065f46 !important; }
+    body.student-mode .option-label.incorrect { background: #fef2f2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+    
+/* 選中狀態 (高對比度紫藍 - 舊款 iPadOS 15.3 備援) */
+    body.student-mode .option-label.selected-option {
+        background: #ede9fe !important;
+        border-color: #8b5cf6 !important;
+        color: #1e1b4b !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 8px rgba(139, 92, 246, 0.2) !important;
+    }
+
+    /* 選中狀態 (高對比度紫藍) */
+    body.student-mode .option-label.selected-option {
+        background: #ede9fe !important;
+        border-color: #8b5cf6 !important;
+        color: #1e1b4b !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 8px rgba(139, 92, 246, 0.2) !important;
+    }
+
+body.student-mode .reading-bar { 
+    background: #353026 !important; 
+    border-color: #5c5344 !important; 
+}
+body.student-mode #timer-text, body.student-mode #pace-hint { 
+    color: #f7eddf !important; 
+}
+
+   
+    /* =========================================================
+       👁️ 高對比度修復：解決特定區域反白與文字隱形問題
+       ========================================================= */
+
+    /* 1. 修復測驗選項 (.option-label) 點擊與 Hover 的對比度 */
+    body.student-mode .option-label:hover { 
+        background: #e0e7ff !important; /* 淺紫藍底 */
+        border-color: #8b5cf6 !important; 
+        color: #1e1b4b !important; /* 極深紫色字體，確保高對比 */
+        font-weight: 700 !important;
+    }
+    
+/* 當選項被選中時，強制整行變色（舊款 iPadOS 15.3 備援） */
+    body.student-mode .option-label.selected-option {
+        background: #e0e7ff !important;
+        border-color: #8b5cf6 !important;
+        color: #1e1b4b !important;
+        font-weight: 700 !important;
+    }
+
+    /* 當選項內的 input (radio) 被選中時，強制整行變色 */
+    body.student-mode .option-label.selected-option {
+        background: #e0e7ff !important;
+        border-color: #8b5cf6 !important;
+        color: #1e1b4b !important;
+        font-weight: 700 !important;
+    }
+
+/* 修正積分獎勵中心 (Store) 的篩選列反白及紫色邊框 */
+    body.student-mode #tab-store .filter-panel select,
+    body.student-mode #tab-store .filter-panel input,
+    body.student-mode #tab-store .filter-panel .filter-ctrl {
+        background-color: rgba(45, 41, 32, 0.8) !important; /* 改為深褐色底 */
+        color: #f8fafc !important;
+        border: 1px solid rgba(172, 155, 127, 0.6) !important; /* 邊框改為淡咖啡色 */
+    }
+    /* 確保下拉選單內的選項也是深底白字 */
+    body.student-mode #tab-store .filter-panel option {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+    }
+
+    /* 3. 修復個人閱讀歷程 (History Table) 表頭反白 */
+    body.student-mode table.student-history-table th {
+        background-color: rgba(30, 41, 59, 0.95) !important; /* 深色表頭 */
+        color: #f8fafc !important; /* 亮白色文字 */
+        border-bottom: 2px solid #d1c7b7 !important;
+    }
+    
+    /* 確保歷程表格的內容文字清晰 */
+    body.student-mode table.student-history-table td {
+        color: #e2e8f0 !important; 
+    }
+    
+    /* 歷程表格 Hover 時的對比度 */
+    body.student-mode table.student-history-table tbody tr:hover td {
+        background-color: rgba(139, 92, 246, 0.25) !important;
+        color: #ffffff !important;
+    }
+
+    /* =========================================================
+       🔥 絕對強制修復包 (解決所有殘留反白與對比度問題)
+       ========================================================= */
+
+    /* 1. 解決下載模版按鈕反白 (圖24) */
+    body.student-mode .btn-secondary,
+    body.student-mode .tab-buttons,
+    body.student-mode .tab-buttons button {
+        background-color: rgba(45, 41, 32, 0.6) !important;
+        color: #f7eddf !important;
+        border: 1px solid rgba(172, 155, 127, 0.5) !important;
+    }
+    body.student-mode .btn-secondary:hover {
+        background-color: rgba(92, 83, 68, 0.8) !important;
+        color: #ffffff !important;
+        border-color: #d1c7b7 !important;
+    }
+
+    /* 2. 解決獎品 Filter Bar 變白 (圖29、圖30) */
+/* 解決獎品 Filter Bar 變白及紫色邊框 */
+    body.student-mode .filter-panel,
+    body.student-mode .filter-panel select,
+    body.student-mode .filter-panel input,
+    body.student-mode .filter-ctrl {
+        background-color: rgba(45, 41, 32, 0.8) !important; /* 改為深褐色底 */
+        color: #ffffff !important;
+        border: 1px solid rgba(172, 155, 127, 0.5) !important; /* 邊框改為淡咖啡色 */
+    }
+    /* 點擊展開時的選項也要深色 */
+    body.student-mode .filter-panel option,
+    body.student-mode .filter-ctrl option {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+    }
+    /* Placeholder (搜尋框預設文字) 的顏色調亮一點點 */
+    body.student-mode .filter-panel input::placeholder {
+        color: #94a3b8 !important;
+    }
+
+    /* 3. 解決個人閱讀歷程表格反白 (圖28、圖31) */
+    body.student-mode table.student-history-table td {
+        background-color: transparent !important; /* 讓原本的亮紫色消失 */
+        color: #e2e8f0 !important; /* 文字變回淺灰色 */
+    }
+    
+/* 4. 解決測驗選項點擊後，文字不夠深的問題（含舊款 iPadOS 15.3 獨立規則） */
+    body.student-mode .option-label.selected-option,
+    body.student-mode .option-label.active {
+        background-color: #736856 !important; /* 深咖啡色底 */
+        border-color: #d1c7b7 !important; /* 亮咖啡邊框 */
+        color: #f7eddf !important; 
+        font-weight: 800 !important; 
+        box-shadow: 0 2px 8px rgba(172, 155, 127, 0.2) !important;
+    }
+
+    body.student-mode .option-label.selected-option * {
+        color: #f7eddf !important;
+    }
+
+    body.student-mode .option-label:hover,
+    body.student-mode .option-label.selected-option {
+        background-color: #736856 !important; /* 深咖啡色底 */
+        border-color: #d1c7b7 !important; /* 亮咖啡邊框 */
+        color: #f7eddf !important; 
+        font-weight: 800 !important; 
+        box-shadow: 0 2px 8px rgba(172, 155, 127, 0.2) !important;
+    }
+    
+    /* 確保裡面的文字顏色高對比 */
+    body.student-mode .option-label:hover *,
+    body.student-mode .option-label.selected-option * {
+        color: #f7eddf !important;
+    }
+
+    /* =========================================================
+       🛠️ 介面微調：字體按鈕淺色底 + 選項取消粗體
+       ========================================================= */
+
+body.student-mode #font-controls .btn-secondary {
+    background-color: #5c5344 !important;
+    color: #f7eddf !important;
+    border: 1px solid #736856 !important;
+}
+    
+    /* 滑鼠懸停時的淺色變化 (避免在 iPad 卡住，加入 hover 判斷) */
+    @media (hover: hover) and (pointer: fine) {
+body.student-mode #font-controls .btn-secondary:hover {
+    background-color: #736856 !important;
+    color: #ffffff !important;
+}
+    }
+
+    /* 2. 取消測驗選項的粗體，讓閱讀更舒適 */
+    body.student-mode .option-label {
+        font-weight: normal !important; 
+    }
+    
+    /* 保持選項內的文字也絕對不要粗體 (防止子標籤覆蓋) */
+    body.student-mode .option-label * {
+        font-weight: normal !important;
+    }
+
+    /* =========================================================
+       🛠️ 終極表格懸停對比度修復 (強制覆蓋所有舊設定)
+       ========================================================= */
+       
+/* 終極表格懸停對比度修復 (強制覆蓋所有舊設定) */
+    body.student-mode table.data-table tbody tr:hover td,
+    body.student-mode table.student-history-table tbody tr:hover td,
+    body.student-mode .data-table tbody tr:hover td {
+        background-color: rgba(92, 83, 68, 0.7) !important; /* 統一改為褐色主題的懸停底色 */
+        color: #ffffff !important;
+    }
+    
+    /* 確保表格內的任何文字、連結、圖示在懸停時都變成清晰的純白色 */
+    body.student-mode table.data-table tbody tr:hover td *,
+    body.student-mode table.student-history-table tbody tr:hover td *,
+    body.student-mode .data-table tbody tr:hover td * {
+        color: #ffffff !important;
+    }
+
+    /* 確保表格在一般（未懸停）狀態下，背景絕對是透明深色，不會有奇怪的白底透出來 */
+    body.student-mode table.data-table td,
+    body.student-mode table.student-history-table td {
+        background-color: transparent !important;
+        color: #e2e8f0 !important;
+    }
+
+

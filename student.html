@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>閱讀地下城：勇者試煉場</title>
+    
+    <!-- ▼▼▼【已升級】Firebase SDK，請確保您使用的是 9.0 或以上版本 ▼▼▼ -->
+<!-- 這是您最原始、最相容的引入，保留它們即可！ -->
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+
+    <!-- ▲▲▲ Firebase SDK ▲▲▲ -->
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261201">
+
+</head>
+<body>
+
+    <!-- 2. 學生端畫面 -->
+    <div id="main-student-system" style="display: none;">
+        <header>
+            <div>
+                <h2 style="margin: 0; color: #1e3a8a;"><i class="fa-solid fa-shield-halved" style="color: #2563eb; margin-right: 8px;"></i> 閱讀地下城：勇者試煉場</h2>
+                <small id="student-info-text">登入身份：chan_xm 陳小明 (1A班 05號)</small>
+                <button type="button" onclick="logout()" class="btn btn-sm btn-secondary" style="margin-left: 10px;"><i class="fa-solid fa-right-from-bracket" style="color: #64748b; margin-right: 4px;"></i> 登出</button>
+            </div>
+            <div class="badge-bar">
+                <span class="points-badge-total"><i class="fa-solid fa-medal" style="color: #a855f7; width: 20px;"></i> 學年總積點: <span id="user-total-points">85</span></span>
+                <span class="points-badge"><i class="fa-solid fa-coins" style="color: #eab308; width: 20px;"></i> 現可用積分: <span id="user-points">35</span></span>
+            </div>
+        </header>
+
+        <div class="card profile-header">
+            <button class="tab-btn active" onclick="switchStudentTab('reading', this)"><i class="fa-solid fa-book-open" style="color: #2563eb; margin-right: 6px;"></i> 閱讀挑戰與答題</button>
+            <button class="tab-btn" onclick="switchStudentTab('badges', this)"><i class="fa-solid fa-trophy" style="color: #f59e0b; margin-right: 8px;"></i> 我的榮譽徽章館</button>
+            <button class="tab-btn" onclick="switchStudentTab('history', this)"><i class="fa-solid fa-scroll" style="color: #d97706; margin-right: 6px;"></i> 個人閱讀成長歷程</button>
+            <button class="tab-btn" onclick="switchStudentTab('store', this)"><i class="fa-solid fa-gift" style="color: #ef4444; margin-right: 8px;"></i> 積分獎勵兌換中心</button>
+        </div>
+
+        <!-- 學生分頁 1: 閱讀與答題 -->
+        <div id="tab-reading">
+            <div class="card" id="article-selection-card" style="background: #f8fafc;">
+                <label><strong>👇 請點選下方其中一篇，開始您的閱讀挑戰：</strong></label>
+                <!-- ▼▼▼【修改】分類擺放容器 ▼▼▼ -->
+                <div id="student-article-classification-container">
+                    <!-- 這裡會由 JavaScript 動態生成 班級推薦、年級建議、其他探索 三大區域 -->
+                </div>
+                <!-- ▲▲▲【修改】分類擺放容器 ▲▲▲ -->
+
+            </div>
+
+            <!-- 連續滿分升級挑戰激勵提示橫幅 (全新超醒目版) -->
+            <div id="streak-upgrade-banner" class="upgrade-alert-banner" style="display: none; background: linear-gradient(135deg, #fffbeb 0%, #fef08a 100%); border: 3px solid #f59e0b; border-radius: 16px; padding: 25px; margin-bottom: 25px; box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.4); align-items: center; justify-content: space-between; position: relative; overflow: hidden;">
+                
+                <!-- 發光動畫背景層 -->
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.8) 0%, transparent 60%); opacity: 0.6; animation: pulseGlow 2.5s infinite;"></div>
+                
+                <div style="position: relative; z-index: 1; flex: 1;">
+                    <h3 style="margin: 0 0 8px 0; color: #b45309; font-size: 1.4em; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-crown" style="color: #eab308; font-size: 1.3em;"></i> 實力超群！連續滿分達成！
+                    </h3>
+                    <div id="streak-upgrade-text" style="font-size: 1.1em; color: #78350f; font-weight: 600; line-height: 1.5;">
+                        <!-- 文字會由 JS 動態填入 -->
+                    </div>
+                </div>
+                <button type="button" class="btn btn-warning banner-btn-hover" id="streak-upgrade-btn" onclick="acceptDifficultyUpgrade()" style="position: relative; z-index: 1; font-size: 1.25em; padding: 14px 28px; border-radius: 30px; background: linear-gradient(to right, #ea580c, #d97706); color: white; border: none; box-shadow: 0 6px 15px rgba(234, 88, 12, 0.4); white-space: nowrap; margin-left: 20px; cursor: pointer; transition: all 0.2s;">
+                    🔥 立即挑戰升級 (+10分)
+                </button>
+            </div>
+
+            <!-- 完成全篇章提示 -->
+            <div id="all-completed-banner" class="card" style="display: none; background: #ecfdf5; border: 2px solid #6ee7b7; text-align: center; padding: 30px;">
+                <h3 style="color: #065f46; margin-top: 0;"><i class="fa-solid fa-party-horn" style="color: #059669; margin-right: 6px;"></i> 太棒了！您已完成現階段所有發布的閱讀挑戰篇章！</h3>
+                <p style="color: #047857; font-size: 1.05em; margin-bottom: 15px;">您在本階段的閱讀表現十分出色，請隨時留意老師發布的全新精選篇章，或前往積分獎勵中心兌換心儀禮品！</p>
+                <button type="button" class="btn btn-purple" onclick="switchStudentTab('store')"><i class="fa-solid fa-gift" style="color: #ef4444; margin-right: 8px;"></i> 前往兌換中心換領禮品</button>
+                <button type="button" class="btn btn-secondary" style="margin-left:8px;" onclick="switchStudentTab('history')">📜 回顧我的作答診斷</button>
+            </div>
+
+            <!-- 難度選擇卡片 -->
+            <div class="card" id="diff-card" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h4 style="margin: 0;"><i class="fa-solid fa-bullseye" style="color: #ec4899; width: 20px;"></i> 選擇閱讀挑戰等級 (階梯式認知訓練)：</h4>
+                    <span style="font-size: 0.85em; color: #64748b;">挑戰愈高，積點愈多！</span>
+                    <button type="button" class="btn btn-secondary" onclick="goBackToArticleSelection()" style="padding: 6px 12px; font-size: 0.9em; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-chevron-left"></i> 返回篇章選擇
+                    </button>
+                </div>
+               <div class="diff-selector">
+                    <div class="diff-btn selected" id="diff-low" onclick="selectDifficulty('low')">
+                        <strong><i class="fa-solid fa-leaf" style="color:#10b981;"></i> 初階探索 (Low)</strong>
+                        <small>最高 30 分<br>約150字 | 3 題 (提取與基礎)</small>
+                    </div>
+                    <div class="diff-btn" id="diff-medium" onclick="selectDifficulty('medium')">
+                        <span id="badge-upgrade-medium" class="diff-upgrade-tag" style="display:none; background:#fef08a; color:#b45309; padding:2px 8px; border-radius:12px; font-size:0.75em; font-weight:bold; margin-bottom:5px;">獎勵 +10分</span>
+                        <strong><i class="fa-solid fa-tree" style="color:#f59e0b;"></i> 進階理解 (Medium)</strong>
+                        <small>最高 40 分<br>約350字 | 4 題 (推論與整合)</small>
+                    </div>
+                    <div class="diff-btn" id="diff-high" onclick="selectDifficulty('high')">
+                        <span id="badge-upgrade-high" class="diff-upgrade-tag" style="display:none; background:#fef08a; color:#b45309; padding:2px 8px; border-radius:12px; font-size:0.75em; font-weight:bold; margin-bottom:5px;">獎勵 +10分</span>
+                        <strong><i class="fa-solid fa-mountain" style="color:#ef4444;"></i> 高階思維 (High)</strong>
+                        <small>最高 50 分<br>約600字 | 5 題 (評價與賞析)</small>
+                    </div>
+                </div> <!-- 🟢 修正：diff-selector 在這裡正確關閉 -->
+
+                <div id="difficulty-preview-box" style="margin-top: 15px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: none;">
+                    <h5 id="preview-title" style="margin: 0 0 8px 0; color: #1e40af;">預覽內容</h5>
+                    <div id="preview-content" style="font-size: 0.9em; line-height: 1.6; max-height: 150px; overflow-y: auto; color: #475569; white-space: pre-wrap;"></div>
+                </div>
+                <button type="button" id="confirm-diff-btn" class="btn btn-warning" style="width: 100%; margin-top: 15px; font-weight: bold;"><i class="fa-solid fa-pen-to-square"></i> 確認選擇並開始閱讀</button>
+            </div> <!-- 🟢 修正：diff-card 在這裡正確關閉 -->
+
+            <!-- 閱讀與作答並排區 -->
+            <div class="reading-quiz-layout">
+                <div class="card" id="article-card" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <h3 id="article-title" style="margin: 0; color: #0f172a; display: inline-block;">文章標題</h3>
+                            <span id="article-meta-badge" style="font-size: 0.8em; margin-left: 8px;"></span>
+                        </div>
+                   <!-- ▼▼▼【第一步：在這裡加入新的 HTML 按鈕】▼▼▼ -->
+                    <div id="font-controls" class="font-control-group">
+                        <span style="font-size: 0.9em; color: #475569; margin-right: 5px;">字體：</span>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="changeFontSize(-1)">A-</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="resetFontSize()">重設</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="changeFontSize(1)">A+</button>
+                    </div>
+                    <!-- ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ -->
+
+                        <span id="current-word-count" style="font-size: 0.85em; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">字數: 0 字</span>
+                    </div>
+                    <p id="article-body" style="line-height: 1.85; font-size: 1.05em; color: #334155; background: #fdfdfd; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; white-space: pre-wrap; margin-top: 12px;"></p>
+                    <div class="reading-bar">
+                        <div class="timer-badge">
+                            <i class="fa-solid fa-stopwatch" style="color: #0284c7; margin-right: 6px;"></i> 建議閱讀沉浸時間：<span id="timer-text">00:00</span>
+                        </div>
+                        <div>
+                            <span id="pace-hint" style="font-size: 0.85em; color: #64748b; margin-right: 10px;"><i class="fa-regular fa-lightbulb" style="color: #eab308; margin-right: 6px;"></i> 請細心品味內文細節</span>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="skipTimer()" style="display: none;">⚡ [測試專用] 跳過倒數</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" id="quiz-card" style="display: none;">
+                    <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 15px;">
+                        <h4 id="quiz-title" style="margin: 0; color: #0f172a;">閱讀理解能力評測</h4>
+                        <small style="color: #64748b;">本評測涵蓋 PIRLS 四大思維階梯：首次答對獲 10 分；答錯將提供「思考線索」，補答成功仍可獲 5 分！</small>
+                    </div>
+                    <form id="quiz-form" onsubmit="event.preventDefault()">
+                        <div id="questions-container"></div>
+                        <button type="button" id="quiz-submit-btn" class="btn btn-success" style="width: 100%; font-size: 1.05em; padding: 12px;" onclick="submitQuiz()" disabled>⏳ 請先細閱文章完成沉浸時間</button>
+                        <div id="quiz-result" style="display: none; margin-top: 15px; padding: 14px; border-radius: 8px; line-height: 1.6;"></div>
+                    </form>
+                </div>
+            </div> <!-- 🟢 修正：reading-quiz-layout 在這裡正確關閉 -->
+
+            <!-- 初始提示文字 -->
+            <div id="quiz-placeholder" style="background: #f8fafc; border: 2px dashed #cbd5e1; padding: 25px; text-align: center; color: #64748b; border-radius: 8px;">
+                👆 請先於上方選取文章與挑戰等級，點擊「解鎖文章」開始閱讀！
+            </div>
+        </div> <!-- 🟢 修正：tab-reading 在這裡正確關閉 -->
+
+
+        <!-- 學生分頁 2: 榮譽勳章館 -->
+        <div id="tab-badges" style="display: none;">
+            <h3><i class="fa-solid fa-trophy" style="color: #f59e0b; margin-right: 8px;"></i> 我的閱讀榮譽徽章館 (Badges)</h3>
+            <p style="color: #64748b; font-size: 0.9em;">達成各項自主閱讀挑戰即可點亮徽章，見證你的思維躍進！</p>
+            <div class="badges-container" id="student-badges-list"></div>
+        </div>
+
+        <!-- 學生分頁 3: 閱讀成長歷程 (新增文章連結顯示) -->
+        <div id="tab-history" style="display: none;">
+            <h3>📜 個人閱讀歷程與反饋</h3>
+            <table class="data-table student-history-table">
+                <thead>
+                    <tr>
+                        <th>挑戰篇章 / 加分項目</th>
+                        <th>範疇</th>
+                        <th>難度層次</th>
+                        <th>閱讀用時</th>
+                        <th>獲得積分</th>
+                        <th>完成日期</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="student-history-tbody"></tbody>
+            </table>
+            <div id="history-detail-modal" class="history-detail-panel" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h4 id="history-detail-title" style="margin: 0; color: #1d4ed8;">📖 題目回顧與作答診斷</h4>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="closeHistoryDetail()">✖ 關閉</button>
+                </div>
+                <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 12px 0;">
+                <h5>📄 閱讀篇章內文：</h5>
+                <p id="history-detail-body" style="background: white; padding: 14px; border-radius: 6px; border: 1px solid #e2e8f0; line-height: 1.7; white-space: pre-wrap;"></p>
+                <h5>📝 思維層次答題狀況：</h5>
+                <div id="history-detail-questions"></div>
+            </div>
+        </div>
+
+        <!-- 學生分頁 4: 獎勵兌換中心 -->
+        <div id="tab-store" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <h3 style="margin: 0;"><i class="fa-solid fa-gift" style="color: #ef4444; margin-right: 8px;"></i>積分獎勵兌換中心</h3>
+                <span style="font-size: 0.9em; color: #64748b;">(兌換獎勵扣除「現可用積分」，不影響「學年總積點」)</span>
+            </div>
+            
+            <!-- ✨ 新增：獎品篩選與排序工具列 -->
+            <div class="filter-panel" style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 15px;">
+                <div style="display:flex; align-items:center; gap:6px; flex: 1; min-width: 140px;">
+                    <label style="font-size:0.9em; font-weight:bold; white-space: nowrap;">排序方式：</label>
+                    <!-- 注意：這裡加上了 font-family 讓選項能顯示 Font Awesome 圖示 -->
+                <select id="store-sort" class="form-control" style="width: 100%; padding: 6px;" onchange="renderStudentStore()">
+                    <option value="default">預設 (綜合)</option>
+                    <option value="hot">🔥 熱門程度</option>
+                    <option value="date-new">最新上架</option>
+                    <option value="points-asc">所需積分 (低至高)</option>
+                    <option value="points-desc">所需積分 (高至低)</option>
+                </select>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex: 1; min-width: 140px;">
+                <label style="font-size:0.9em; font-weight:bold; white-space: nowrap;">狀態：</label>
+                <select id="store-status" class="form-control" style="width: 100%; padding: 6px;" onchange="renderStudentStore()">
+                    <option value="all">全部展示中</option>
+                    <option value="available">✅ 開放兌換中</option>
+                    <option value="upcoming">⏳ 即將開放</option>
+                    <option value="ending">⚠️ 即將結束 (7天內)</option>
+                </select>
+
+
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; flex: 1; min-width: 140px;">
+                    <label style="font-size:0.9em; font-weight:bold; white-space: nowrap;">積分範圍：</label>
+                    <select id="store-points" class="form-control" style="width: 100%; padding: 6px;" onchange="renderStudentStore()">
+                        <option value="all">不限</option>
+                        <option value="0-500">500 分或以下</option>
+                        <option value="501-5000">501 - 5000 分</option>
+                        <option value="5001+">5000 分以上</option>
+                    </select>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; flex: 1.5; min-width: 180px;">
+                    <input type="text" id="store-keyword" class="form-control" placeholder="搜尋獎品名稱..." style="width: 100%; padding: 6px;" onkeyup="renderStudentStore()">
+                </div>
+            </div>
+
+            <div class="store-grid" id="student-store-grid"></div>
+
+            <div class="card" style="margin-top: 25px;">
+                <h4 style="margin-top: 0;">📋 我的兌換申請進度</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>申請時間</th>
+                            <th>禮品名稱</th>
+                            <th>扣除積分</th>
+                            <th>領取狀態</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-redemption-history-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+<!-- 升級挑戰懸浮視窗 (Modal) -->
+<div id="streak-success-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.65); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+    <div class="card" style="background: white; border: 4px solid #f59e0b; width: 90%; max-width: 520px; text-align: center; padding: 40px 30px; border-radius: 24px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        <div style="font-size: 4.5em; margin-bottom: 15px; animation: pulseGlow 2s infinite;">🏆</div>
+        <h2 style="color: #b45309; margin-top: 0; font-size: 2em;">太神了！連續三次滿分！</h2>
+        <p id="streak-modal-text" style="font-size: 1.15em; color: #475569; line-height: 1.7; margin-bottom: 25px;"></p>
+        <div id="streak-modal-link" style="margin-bottom: 25px;"></div>
+        <button type="button" class="btn btn-warning banner-btn-hover" style="font-size: 1.25em; padding: 14px 35px; border-radius: 30px; box-shadow: 0 8px 15px rgba(245, 158, 11, 0.4); background: linear-gradient(to right, #ea580c, #d97706); color: white; border: none; cursor: pointer; transition: all 0.2s;" onclick="closeStreakModalAndReturn()">
+            🚀 立即前往挑選新文章
+        </button>
+    </div>
+</div>
+
+<script src="utils.js?v=20261123"></script>
+<script src="new_auth.js?v=20261120"></script>
+<script src="firebase-init.js?v=20261201"></script>
+<script src="student-data.js?v=20261119"></script>
+<script src="store.js?v=20261119"></script>
+<script src="student-ui-core.js?v=20261123"></script>
+<script src="student-ui-reading.js?v=20261120"></script>
+<script src="student-ui-profile.js?v=20261120"></script>
+<script src="student-ui-store.js?v=20261120"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    // 1. 安全守衛
+    if (typeof checkAuthAndRoute === 'function' && !checkAuthAndRoute()) return;
+
+    const savedUser = (window.safeStorage && typeof window.safeStorage.getItem === 'function')
+        ? window.safeStorage.getItem('savedUsername')
+        : localStorage.getItem('savedUsername');
+    if (!savedUser) return;
+    
+    // 2. 恢復 currentUser 狀態
+    try {
+        const userDoc = await window.dbFetchUser(savedUser);
+        if (userDoc.exists) {
+            const userData = userDoc.data();
+            currentUser = {
+                username: userData.username, name: userData.name, class: userData.class,
+                seat: userData.seat, role: 'student',
+                totalPoints: userData.totalPoints || 0, currentPoints: userData.currentPoints || 0,
+            };
+        }
+    } catch(e) { console.error("獲取學生狀態失敗", e); }
+
+
+    // 顯示學生主畫面
+    document.getElementById('main-student-system').style.display = 'block';
+
+    document.getElementById('student-info-text').innerText = `登入身份：${currentUser.username} ${currentUser.name} (${currentUser.class}班 ${currentUser.seat}號)`;
+    if (typeof updatePointsDisplay === 'function') updatePointsDisplay();
+
+// 直接啟動即時同步作為單一資料來源（不再多做一次 .get()）
+    if (typeof startStudentRealtimeSync === 'function') {
+        startStudentRealtimeSync(savedUser, currentUser.username);
+    }
+});
+
+</script>
+
+</body>
+</html>
+

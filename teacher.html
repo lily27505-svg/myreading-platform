@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>閱讀地下城：勇者試煉場</title>
+    
+    <!-- ▼▼▼【已升級】Firebase SDK，請確保您使用的是 9.0 或以上版本 ▼▼▼ -->
+<!-- 這是您最原始、最相容的引入，保留它們即可！ -->
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+
+    <!-- ▲▲▲ Firebase SDK ▲▲▲ -->
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=20261201">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+
+
+</head>
+<body>
+
+    <!-- 3. 教師端畫面 -->
+    <div id="main-teacher-system" style="display: none;">
+        <header style="background: #f0fdf4; padding: 14px 18px; border-radius: 8px; border: 1px solid #bbf7d0;">
+            <div>
+                <h2 style="margin: 0; color: #166534;"><i class="fa-solid fa-chalkboard-user" style="color: #166534; margin-right: 6px;"></i> 閱讀平台 - 教學診斷與系統管理</h2>
+                <small id="teacher-info-text">管理員：teacher_chan (陳老師)</small>
+                <button type="button" onclick="logout()" class="btn btn-sm btn-secondary" style="margin-left: 10px;"><i class="fa-solid fa-right-from-bracket" style="color: #64748b; margin-right: 4px;"></i> 登出</button>
+            </div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <!-- ▼▼▼【新增】一鍵備份全系統資料庫 ▼▼▼ -->
+                <button type="button" class="btn btn-sm" style="background:#0284c7; color:white;" onclick="exportSystemDatabase()">
+                    <i class="fa-solid fa-box-archive" style="color: #ffffff; margin-right: 6px;"></i> 備份匯出全系統資料庫 (.json)
+                </button>
+            </div>        </header>
+        <div class="tab-buttons" style="margin-top: 15px;">
+            <button class="tab-btn active" onclick="switchTeacherTab('analytics', this)">📊 PIRLS 素養數據診斷</button>
+            <button class="tab-btn" onclick="switchTeacherTab('create-article', this)">🤖 AI 生成與全題型審核</button>
+            <button class="tab-btn" onclick="switchTeacherTab('manage-rewards', this)"><i class="fa-solid fa-gift" style="color: #ef4444; margin-right: 8px;"></i> 獎勵庫存與品項管理</button>
+            <button class="tab-btn" onclick="switchTeacherTab('bonus-points', this)">➕ 自選/批量加分</button>
+            <button class="tab-btn" onclick="switchTeacherTab('manage-students', this)">👤 學生名冊管理 (含刪除與鎖定)</button>
+            <button class="tab-btn" onclick="switchTeacherTab('rewards-admin', this)">📋 兌換審核與退分管理</button>
+        </div>
+
+        <!-- 教師分頁 1: 素養數據分析 -->
+        <div id="teacher-analytics">
+            <!-- ▼▼▼【新增】全局時段/學年篩選器 ▼▼▼ -->
+            <div style="background: #e0f2fe; padding: 12px 18px; border-radius: 8px; border: 1px solid #bae6fd; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+                <strong style="color: #0369a1;">📅 全局數據時段篩選：</strong>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="date" id="filter-start-date" class="form-control" style="width: auto; padding: 5px;">
+                    <span style="color: #0369a1; font-weight: bold;">至</span>
+                    <input type="date" id="filter-end-date" class="form-control" style="width: auto; padding: 5px;">
+                </div>
+                <button type="button" class="btn btn-sm btn-purple" onclick="applyDateFilter()">套用時段篩選</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="resetDateFilter()">清除篩選 (顯示全部)</button>
+                <small style="color: #0c4a6e; width: 100%; margin-top: 4px;">💡 提示：設定時段後，下方的篇章分析、學生雷達、班級數據、列印報表及 CSV 匯出都會「只計算該時段內」的作答成績。</small>
+            </div>
+            <!-- ▲▲▲【新增】全局時段/學年篩選器 ▲▲▲ -->
+            <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <button class="sub-tab-btn active" onclick="switchAnalyticsSubView('by-article', this)"><i class="fa-regular fa-file-lines" style="color: #2563eb; margin-right: 6px;"></i> 1. 篇章與思維層次診斷</button>
+                    <button class="sub-tab-btn" onclick="switchAnalyticsSubView('by-student', this)"><i class="fa-solid fa-user-gear" style="color: #0d9488; margin-right: 6px;"></i> 2. 個別學生認知雷達</button>
+                    <button class="sub-tab-btn" onclick="switchAnalyticsSubView('by-class', this)"><i class="fa-solid fa-school" style="color: #4f46e5; margin-right: 6px;"></i> 3. 全班參與及能力分佈</button>
+                </div>
+                <!-- ✨ 移動下來的匯出按鈕 -->
+                <button type="button" class="btn btn-sm btn-purple" onclick="exportExcelByCurrentScope()">
+                    <i class="fa-solid fa-file-arrow-down" style="color: #ffffff; margin-right: 6px;"></i> 導出當前範疇診斷報表 (CSV)
+                </button>
+            </div>
+            <!-- 篇章檢視 -->
+            <div id="subview-by-article" class="card">
+                <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="display:flex; gap:15px; align-items:center; flex-wrap: wrap;">
+                        <div>
+                            <label><strong>選擇分析篇章：</strong></label>
+                            <select id="teacher-article-picker" class="form-control" style="max-width: 350px; display: inline-block;" onchange="renderArticleAnalytics()"></select>
+                        </div>
+                        <div>
+                            <label><strong>班級篩選：</strong></label>
+                            <select id="teacher-article-class-picker" class="form-control" style="width: auto;" onchange="renderArticleAnalytics()">
+                                <option value="ALL">全部班級 (全校)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- ✨ 提示文字已刪除，釋放空間 -->
+                </div>
+		                <!-- ▼▼▼ 預覽面板 (修改為懸浮視窗 Modal) ▼▼▼ -->
+                <div id="teacher-article-preview-panel" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; justify-content: center; align-items: center;">
+                    <div class="card" style="background: #fdfefe; border: 2px solid #6366f1; width: 90%; max-width: 1000px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; position: sticky; top: 0; background: #fdfefe; z-index: 10; padding-top: 10px;">
+                            <h3 id="preview-art-title" style="margin: 0; color: #4338ca;">📖 篇章全文與完整測驗題目預覽</h3>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="closeArticlePreview()">✖ 關閉預覽</button>
+                        </div>
+                        <div id="preview-art-body" style="margin-top: 15px;"></div>
+                    </div>
+                </div>
+                <!-- ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ -->
+
+
+               <div id="article-analytics-content"></div>
+
+
+            </div>
+            <!-- 學生檢視 -->
+            <div id="subview-by-student" class="card" style="display: none;">
+                <div style="margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+<div>
+    <label><strong>班級過濾：</strong></label>
+    <select id="teacher-student-class-picker" class="form-control" style="width: auto;" onchange="filterTeacherStudentPicker(this.value)">
+        <option value="ALL">全部班級 (全校)</option>
+    </select>
+</div>
+    <div>
+        <label><strong>選擇學生：</strong></label>
+        <select id="teacher-student-picker" class="form-control" style="max-width: 350px;" onchange="renderStudentAnalytics(this.value)"></select>
+    </div>
+</div>
+                <div id="student-analytics-content"></div>
+            </div>
+            <!-- 班級檢視 -->
+            <div id="subview-by-class" class="card" style="display: none;">
+                <div class="class-multiselect-bar">
+                    <strong>🏫 選擇檢視班級 (可複選同時顯示)：</strong>
+                    <label style="cursor:pointer;"><input type="checkbox" id="class-chk-all" onchange="toggleAllClassFilters(this.checked)"> <strong>全選</strong></label>
+                    <span id="class-filter-container"></span>
+                </div>
+                <div id="class-analytics-content"></div>
+            </div>
+<!-- 學生詳細作答診斷視窗 (隱藏預備) -->
+<div id="student-detail-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; justify-content: center; align-items: center;">
+    <div class="card" style="background: #ffffff; width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+            <h3 id="student-detail-title" style="margin: 0; color: #1e3a8a;">📖 學生作答詳細診斷</h3>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('student-detail-modal').style.display='none'">✖ 關閉</button>
+        </div>
+        <div id="student-detail-content" style="margin-top: 15px;">
+            <!-- 內容由 JS 產生 -->
+        </div>
+    </div>
+</div>
+        </div>
+
+        <!-- 教師分頁 2: AI 素養出題與審核發布 (新增批量修改功能) -->
+        <div id="teacher-create-article" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                    <h4 style="margin:0;">📚 篇章上下架與內容總覽</h4>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-sm btn-purple" onclick="toggleBatchEditArticlePanel()">⚙️ 批量修改所選篇章</button>
+                        <button type="button" class="btn btn-sm btn-success" onclick="startNewArticleCreation()">➕ 建立全新篇章</button>
+                    </div>
+                </div>
+
+                <!-- 批量修改篇章控制面板 -->
+                <!-- 批量修改篇章控制面板 (版面優化版) -->
+                <div id="batch-article-edit-box" class="batch-panel" style="display: none; background: #f8fafc; border: 1px solid #cbd5e1; padding: 18px; border-radius: 8px; margin-bottom: 15px;">
+                    <h5 style="margin: 0 0 15px 0; color: #6a1b9a; font-size: 1.05em; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px;">
+                        🛠️ 批量修改設定 (勾選下方表格篇章後統一套用)
+                    </h5>
+                    
+                    <!-- 第一層：基本設定 (三欄等寬並排) -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; font-size: 0.9em; margin-bottom: 15px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 6px;"><strong>🏷️ 修改範疇：</strong></label>
+                            <input type="text" id="batch-art-cat" list="batch-category-datalist" class="form-control" placeholder="選擇或輸入新範疇 (留空不變)">
+                            <datalist id="batch-category-datalist"></datalist>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 6px;"><strong>📢 發布狀態：</strong></label>
+                            <select id="batch-art-status" class="form-control">
+                                <option value="">-- 保持原設定不變 --</option>
+                                <option value="published">🚀 批量發布上架</option>
+                                <option value="unpublished">🔒 批量下架存草稿</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 6px;"><strong>🔄 重做 / 重新發佈：</strong></label>
+                            <select id="batch-art-retake" class="form-control">
+                                <option value="">-- 保持原設定不變 --</option>
+                                <option value="yes">📢 重新發佈 (已做過者可再做一次)</option>
+                                <option value="no">🚫 關閉重新發佈 (僅未做過者可作答)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 第二層：年級與班級設定 (上下兩層獨立卡片，避免擠壓) -->
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        
+                        <!-- 建議年級區塊 -->
+                        <div style="background: #ffffff; padding: 12px 15px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                            <label style="display: block; margin-bottom: 8px;"><strong>🎯 批量修改建議年級：</strong></label>
+                            <div style="display: flex; gap: 18px; align-items: center; font-size: 0.9em; flex-wrap: wrap;">
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-grade-mode" value="keep" checked onchange="toggleBatchGradeGroup(this.value)"> 保持原設定不變
+                                </label>
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-grade-mode" value="all" onchange="toggleBatchGradeGroup(this.value)"> 設為全年級 (ALL)
+                                </label>
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-grade-mode" value="custom" onchange="toggleBatchGradeGroup(this.value)"> 指定建議年級 (展開複選)
+                                </label>
+                            </div>
+                            <div id="batch-grades-container" class="target-class-chk-group" style="display: none; margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 10px;">
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中一"> 中一級</label>
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中二"> 中二級</label>
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中三"> 中三級</label>
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中四"> 中四級</label>
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中五"> 中五級</label>
+                                <label class="target-class-label"><input type="checkbox" class="batch-art-grade-chk" value="中六"> 中六級</label>
+                            </div>
+                        </div>
+
+                        <!-- 推薦班級區塊 -->
+                        <div style="background: #ffffff; padding: 12px 15px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                            <label style="display: block; margin-bottom: 8px;"><strong>⭐ 批量修改推薦班級：</strong></label>
+                            <div style="display: flex; gap: 18px; align-items: center; font-size: 0.9em; flex-wrap: wrap;">
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-target-class-mode" value="keep" checked onchange="toggleBatchClassGroup(this.value)"> 保持原設定不變
+                                </label>
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-target-class-mode" value="clear" onchange="toggleBatchClassGroup(this.value)"> 清空推薦班級 (設為無)
+                                </label>
+                                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                                    <input type="radio" name="batch-target-class-mode" value="custom" onchange="toggleBatchClassGroup(this.value)"> 指定推薦班級 (展開複選)
+                                </label>
+                            </div>
+                            <div id="batch-target-classes-container" class="target-class-chk-group" style="display: none; margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 10px;"></div>
+                        </div>
+
+                    </div>
+
+                    <!-- 按鈕列 -->
+                    <div style="margin-top: 15px; display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid #cbd5e1; padding-top: 12px;">
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleBatchEditArticlePanel()" style="padding: 8px 16px;">取消關閉</button>
+                        <button type="button" class="btn btn-sm btn-purple" onclick="applyBatchArticleSettings()" style="padding: 8px 16px; font-size: 1em;">🚀 確定批量更新所選篇章</button>
+                    </div>
+                </div>
+
+                <!-- 文章多維度篩選與關鍵字搜尋列 -->
+<!-- 文章多維度篩選與關鍵字搜尋列 -->
+                <div class="filter-panel" style="display: flex; flex-wrap: nowrap; gap: 12px; width: 100%;">
+
+                    <!-- 給每個區塊 flex: 1 讓它們均勻撐開 -->
+                    <div style="display:flex; align-items:center; gap:6px; flex: 1;">
+                        <label for="filter-article-category" style="font-size:0.9em; font-weight:bold; white-space: nowrap;">範疇：</label>
+                        <select id="filter-article-category" class="form-control" style="width: 100%; padding: 6px 10px;" onchange="renderArticleManagementList()">
+                            <option value="ALL">全部範疇</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:6px; flex: 1;">
+                        <label for="filter-article-grade" style="font-size:0.9em; font-weight:bold; white-space: nowrap;">建議年級：</label>
+                        <select id="filter-article-grade" class="form-control" style="width: 100%; padding: 6px 10px;" onchange="renderArticleManagementList()">
+                            <option value="ALL">全部年級</option>
+                            <option value="中一">中一級</option>
+                            <option value="中二">中二級</option>
+                            <option value="中三">中三級</option>
+                            <option value="中四">中四級</option>
+                            <option value="中五">中五級</option>
+                            <option value="中六">中六級</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:6px; flex: 1;">
+                        <label for="filter-article-target-class" style="font-size:0.9em; font-weight:bold; white-space: nowrap;">推薦班級：</label>
+                        <select id="filter-article-target-class" class="form-control" style="width: 100%; padding: 6px 10px;" onchange="renderArticleManagementList()">
+                            <option value="ALL">全部班級</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:6px; flex: 1;">
+                        <label for="filter-article-status" style="font-size:0.9em; font-weight:bold; white-space: nowrap;">狀態：</label>
+                        <select id="filter-article-status" class="form-control" style="width: 100%; padding: 6px 10px;" onchange="renderArticleManagementList()">
+                            <option value="ALL">全部狀態</option>
+                            <option value="published">🚀 已上架</option>
+                            <option value="scheduled">⏰ 定時上架</option> <!-- ✨ 新增定時篩選 -->
+                            <option value="unpublished">🔒 草稿/下架</option>
+                        </select>
+                    </div>
+
+                    <!-- 搜尋框區塊給 flex: 1.5 讓它稍微寬一點點 -->
+                    <div style="display:flex; align-items:center; gap:6px; flex: 1.5;">
+                        <input type="text" id="article-keyword-input" class="form-control" placeholder="搜尋標題或內文..." style="width: 100%; padding: 6px 10px;" onkeydown="if(event.key==='Enter'){renderArticleManagementList();}">
+                        <button type="button" class="btn btn-purple btn-sm" onclick="renderArticleManagementList()" style="white-space: nowrap;"><i class="fa-solid fa-magnifying-glass"></i> 搜尋</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="resetArticleFilters()" style="white-space: nowrap;">重設</button>
+                    </div>
+
+                </div>
+                <table class="data-table table-article-management">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px; text-align: center;"><input type="checkbox" id="art-chk-all" onchange="toggleAllArticleCheckboxes(this.checked)"></th>
+                            <th>篇章標題</th>
+                            <th>範疇</th>
+                            <th>建議年級</th>
+                            <th>推薦班級</th>
+                            <th style="cursor: pointer; user-select: none;" onclick="toggleArticleDateSort()" title="點擊切換排序方向">
+    最後修訂日期 <span id="art-sort-indicator">🔽</span>
+</th>
+                            <th>發布狀態</th>
+                            <th style="min-width: 210px;">管理操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="article-management-tbody"></tbody>
+                </table>
+		<!-- ▼▼▼ 確實位置：請在此處新增這行容器 ▼▼▼ -->
+		<div id="teacher-article-management-pagination"></div>
+		<!-- ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ -->
+            </div>
+
+
+
+<div class="card" id="article-editor-card" style="display: none;">
+    <h4 id="article-form-title" style="margin-top:0; color:#4c1d95;">🤖 AI 素養導向出題引擎 (設定範疇、建議年級多選與推薦班級)</h4>
+
+    <!-- 1. 【AI 匯入面板】 -->
+    <div id="ai-import-panel" style="display: none; background: #f0fdf4; padding: 15px; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 20px;">
+        <h4 style="margin-top: 0; color: #166534; display: flex; justify-content: space-between;">
+            <span>🤖 AI 輔助出題匯入工具</span>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="copyPrompt()">📋 複製 Prompt 給 AI</button>
+        </h4>
+        <label style="font-weight: bold; font-size: 0.9em;">📥 請將 AI 產生的 JSON 完整貼在下方，系統將自動填入三級文章與所有題目：</label>
+        <textarea id="ai-json-input" class="form-control" placeholder='{"topic": "...", "versions": {...}}' style="height: 120px; margin-top: 5px; font-family: monospace;"></textarea>
+        <div style="margin-top: 10px; text-align: right;">
+            <button type="button" class="btn" style="background: #059669; color: white; width: 100%; font-size: 1.1em; padding: 10px;" onclick="parseAndFillAI()">
+                ✨ 一鍵全自動解析並填入表單
+            </button>
+        </div>
+    </div>
+
+    <!-- 表單開始 -->
+    <form onsubmit="handlePublishArticle(event)">
+        
+        <!-- 2. 【文章基本設定】 -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+            <div class="form-group">
+                <label>篇章標題：</label>
+                <input type="text" id="new-art-title" class="form-control" placeholder="例如：朱自清《背影》（節錄）" required>
+            </div>
+            <div class="form-group">
+                <label>文章範疇 (可自訂或由推薦選取)：</label>
+                <input type="text" id="new-art-category" list="category-datalist" class="form-control" placeholder="選擇或直接輸入全新範疇..." required>
+                <datalist id="category-datalist"></datalist>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 15px;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px;">
+                    <label style="margin: 0;"><strong>🎯 建議年級 (可複選適合年級)：</strong></label>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllGradeCheckboxes(true)" style="padding: 2px 6px; font-size: 0.75em;">全選</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllGradeCheckboxes(false)" style="padding: 2px 6px; font-size: 0.75em;">清除</button>
+                    </div>
+                </div>
+                <div id="new-art-grades-container" class="target-class-chk-group">
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中一" checked> 中一級</label>
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中二"> 中二級</label>
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中三"> 中三級</label>
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中四"> 中四級</label>
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中五"> 中五級</label>
+                    <label class="target-class-label"><input type="checkbox" class="art-grade-chk" value="中六"> 中六級</label>
+                </div>
+                <small style="color:#64748b;">學生所屬年級符合勾選之任一年級，即會優先推薦。</small>
+            </div>
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px;">
+                    <label style="margin: 0;"><strong>⭐ 推薦班級 (無視建議年級，優先閱讀)：</strong></label>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllTargetClassCheckboxes(true)" style="padding: 2px 6px; font-size: 0.75em;">全選</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllTargetClassCheckboxes(false)" style="padding: 2px 6px; font-size: 0.75em;">清除</button>
+                    </div>
+                </div>
+                <div id="new-art-target-classes-container" class="target-class-chk-group"></div>
+                <small style="color:#b45309;">勾選之班級學生登入時，將優先顯示並標註【⭐ 班級推薦】！</small>
+            </div>
+        </div>
+
+        <!-- 原始文章完整連結 (緊接在班級設定下方) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px;">
+            <div class="form-group">
+                <label>可選填：原始文章完整連結 (學生完成測驗後可見)</label>
+                <input type="url" id="new-art-link" class="form-control" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label>可選填：圖書館索書號 (若有實體書將提示學生借閱)</label>
+                <input type="text" id="new-art-call-number" class="form-control" placeholder="例如：857.9 1044">
+            </div>
+        </div>
+
+        <!-- 3. 【👀 預覽畫面顯示區】 -->
+        <div id="ai-proofread-preview-container"></div>
+
+        <!-- 4. 【🚀 發布區 (狀態與發布按鈕)】 -->
+        <div id="publish-action-area" style="margin-top: 20px; border-top: 2px dashed #cbd5e1; padding-top: 15px;">
+            <div style="display: flex; gap: 15px; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+                <div style="flex:1; min-width: 180px;">
+    		<label>發布狀態：</label>
+   		 <select id="new-art-status" class="form-control" onchange="document.getElementById('scheduled-time-container').style.display = this.value === 'scheduled' ? 'block' : 'none'">
+    		    <option value="published">🚀 立即上架公開</option>
+    		    <option value="scheduled">⏰ 定時自動上架</option>
+      		    <option value="unpublished">🔒 存為草稿 / 下架</option>
+	    </select>
+	</div>
+<div id="scheduled-time-container" style="flex:1; min-width: 200px; display: none;">
+    <label>設定上架時間：</label>
+    <input type="datetime-local" id="new-art-publish-time" class="form-control">
+</div>
+
+                <div style="flex:1; min-width: 220px;">
+                    <label>最後修訂日期：</label>
+                    <input type="text" id="new-art-lastmodified" class="form-control" readonly style="background:#e2e8f0; font-weight:bold;">
+                </div>
+                <div style="flex:1; display:flex; align-items:center; min-width: 250px;">
+                    <label style="cursor: pointer; margin-top: 15px;">
+                        <input type="checkbox" id="new-art-allow-retake"> 📢 標記為內容更新，允許已完成學生重做
+                    </label>
+                </div>
+            </div>
+
+            <!-- 按鈕區 -->
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button type="submit" id="publish-submit-btn" class="btn btn-success" style="flex:2; font-size: 1.1em; padding: 12px;">🚀 確定儲存並發布篇章</button>
+                <button type="button" id="cancel-edit-art-btn" class="btn btn-secondary" style="flex:1; display: none;" onclick="cancelArticleEdit()">取消編輯</button>
+                <button type="button" id="btn-show-editor" class="btn btn-warning" onclick="toggleEditor()" style="flex:1; background-color: #f59e0b; color: white; border: none; font-size: 1.1em; padding: 12px;">✏️ 需修訂內容或題目</button>
+            </div>
+        </div>
+
+        <!-- 5. 【審核編輯區】(預設隱藏) -->
+        <div id="editor-container" style="display: none; background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px dashed #cbd5e1; margin-top: 20px;">
+            <h4 style="color: #6a1b9a;">🔍 發布前審核編輯區 (文章內文、PIRLS 層次與選項提示)：</h4>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 12px;">
+                <div style="background: #f0fdf4; padding: 12px; border-radius: 6px; border: 1px solid #bbf7d0;">
+                    <label><strong>🟢 初階文本 (目標 ~150字)：</strong></label>
+                    <textarea id="new-art-content-low" class="form-control" rows="5" required></textarea>
+                    <small>建議閱讀秒數：<input type="number" id="new-art-time-low" value="60" style="width:70px;"> 秒</small>
+                </div>
+                <div style="background: #fefce8; padding: 12px; border-radius: 6px; border: 1px solid #fef08a;">
+                    <label><strong>🟡 進階文本 (目標 ~350字)：</strong></label>
+                    <textarea id="new-art-content-med" class="form-control" rows="5" required></textarea>
+                    <small>建議閱讀秒數：<input type="number" id="new-art-time-med" value="180" style="width:70px;"> 秒</small>
+                </div>
+                <div style="background: #fef2f2; padding: 12px; border-radius: 6px; border: 1px solid #fecaca;">
+                    <label><strong>🔴 高階文本 (目標 ~600字)：</strong></label>
+                    <textarea id="new-art-content-high" class="form-control" rows="5" required></textarea>
+                    <small>建議閱讀秒數：<input type="number" id="new-art-time-high" value="300" style="width:70px;"> 秒</small>
+                </div>
+            </div>
+
+            <h5 style="margin-top: 20px; color: #1e40af;">📝 題目思維層次、選項與鷹架提示修訂：</h5>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 12px;">
+                <div style="background: #f0fdf4; padding: 12px; border-radius: 6px; border: 1px solid #bbf7d0;">
+                    <h6 style="margin: 0 0 10px 0; font-size: 1em;">🟢 初階題目 (3 題)</h6>
+                    <div id="low-quiz-fields"></div>
+                </div>
+                <div style="background: #fefce8; padding: 12px; border-radius: 6px; border: 1px solid #fef08a;">
+                    <h6 style="margin: 0 0 10px 0; font-size: 1em;">🟡 進階題目 (4 題)</h6>
+                    <div id="medium-quiz-fields"></div>
+                </div>
+                <div style="background: #fef2f2; padding: 12px; border-radius: 6px; border: 1px solid #fecaca;">
+                    <h6 style="margin: 0 0 10px 0; font-size: 1em;">🔴 高階題目 (5 題)</h6>
+                    <div id="high-quiz-fields"></div>
+                </div>
+            </div>
+
+            <!-- 6. 【👁️ 更新/生成最新校對預覽 (按鈕)】 -->
+            <div style="text-align: right; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                <button type="button" class="btn btn-info" onclick="generateManualPreviewAndScroll()" style="background-color: #0ea5e9; color: white; font-size: 1.05em; padding: 10px 20px;">👁️ 更新/生成最新校對預覽</button>
+            </div>
+        </div>
+
+    </form>
+</div>
+</div>
+
+
+        <!-- 教師分頁 3: 獎勵庫存與品項管理 -->
+        <div id="teacher-manage-rewards" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 15px;">
+                <div class="card">
+                    <h4 id="reward-form-title">➕ 新增 / 編輯獎品庫存</h4>
+                    <form onsubmit="handleSaveReward(event)">
+			<div class="form-group">
+  			  <label>獎品名稱：</label>
+			    <input type="text" id="reward-name-input" class="form-control" placeholder="例如：精美金屬書籤" required>
+			</div>
+			<div class="form-group">
+			    <label>獎品圖片 URL (選填)：</label>
+			    <input type="url" id="reward-image-input" class="form-control" placeholder="例如：https://example.com/image.png">
+			</div>
+			<div class="form-group" style="display: flex; gap: 10px;">
+		    <div style="flex: 1;">
+  		      <label>兌換開始時間：</label>
+  		      <input type="datetime-local" id="reward-start-input" class="form-control">
+ 		   </div>
+   		 <div style="flex: 1;">
+  		      <label>兌換結束時間：</label>
+ 		       <input type="datetime-local" id="reward-end-input" class="form-control">
+ 		   </div>
+</div>
+                        <div class="form-group">
+                            <label>兌換所需現積分：</label>
+                            <input type="number" id="reward-cost-input" class="form-control" min="1" value="30" required>
+                        </div>
+                        <div class="form-group">
+                            <label>上架總數量 (Stock)：</label>
+                            <input type="number" id="reward-stock-input" class="form-control" min="0" value="30" required>
+                        </div>
+                        <div class="form-group">
+                            <label>狀態：</label>
+                            <select id="reward-status-input" class="form-control">
+                                <option value="published">🚀 上架展示</option>
+                                <option value="unpublished">🔒 下架隱藏</option>
+                            </select>
+                        </div>
+                        <button type="submit" id="save-reward-btn" class="btn btn-success" style="width: 100%;">儲存並更新獎品</button>
+                        <button type="button" id="cancel-reward-btn" class="btn btn-secondary" style="width: 100%; margin-top: 6px; display: none;" onclick="resetRewardForm()">取消</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h4>📋 現有獎勵清單與庫存監控</h4>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>名稱</th>
+                                <th>所需積分</th>
+                                <th>上架總數</th>
+                                <th>待領取</th>
+                                <th>已領取</th>
+                                <th>剩餘可兌換</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-rewards-list-container"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 教師分頁 4: 積分與紙本工作紙錄入 -->
+        <div id="teacher-bonus-points" style="display: none;">
+
+            <!-- 📥 頂部：批量 CSV 上傳區 (超精簡收納版) -->
+            <div class="card" style="border-top: 4px solid #10b981; margin-bottom: 25px; padding: 20px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px;">
+                    <div>
+                        <h4 style="margin: 0; color: #047857; font-size: 1.15em;"><i class="fa-solid fa-file-csv" style="margin-right: 6px;"></i>批量紙本工作紙匯入 (CSV)</h4>
+                        <p style="color: #64748b; font-size: 0.85em; margin: 4px 0 0 0;">於 Excel 快速輸入多位學生的答案並上傳，系統將自動批改。</p>
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px;">
+                        <button class="btn" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; font-size: 0.95em; padding: 8px 16px;" onclick="downloadPaperTemplate()">
+                            📥 1. 下載空白模板與代碼表
+                        </button>
+<label class="btn btn-success" style="color: white !important; margin: 0; cursor: pointer; text-align: center; font-size: 0.95em; box-shadow: 0 4px 6px rgba(245, 158, 11, 0.2); padding: 8px 16px;">
+    📤 2. 上傳已填妥的 CSV 檔案
+    <input type="file" id="paper-csv-upload" accept=".csv" style="display: none;" onchange="handlePaperCSVUpload(event)">
+</label>                    </div>
+                </div>
+
+                <!-- 預覽與除錯區 (預設隱藏，上傳後展開) -->
+                <div id="paper-preview-section" style="display: none; border: 1px dashed #10b981; border-radius: 8px; overflow: hidden; margin-top: 20px; background: #ecfdf5;">
+                    <div style="padding: 12px 16px; border-bottom: 1px dashed #a7f3d0; display: flex; justify-content: space-between; align-items: center;">
+                        <strong id="paper-preview-title" style="font-size: 0.95em; color: #065f46;">預覽上傳資料</strong>
+                        <button id="paper-confirm-btn" class="btn btn-success btn-sm" style="display: none; font-weight: bold; border-radius: 6px; padding: 6px 20px; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);" onclick="confirmPaperUpload()">
+                            ✔️ 3. 確認無誤並寫入資料庫
+                        </button>
+                    </div>
+                    <div style="max-height: 400px; overflow-y: auto; padding: 10px; background: white;">
+                        <table class="data-table" style="font-size: 0.85em; margin: 0; width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th style="padding: 10px;">狀態</th>
+                                    <th style="padding: 10px;">學生 (代碼)</th>
+                                    <th style="padding: 10px;">文章 (代碼)</th>
+                                    <th style="padding: 10px;">判定難度</th>
+                                    <th style="padding: 10px;">作答解析</th>
+                                    <th style="padding: 10px;">自動計分</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paper-preview-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下半部：分為左右兩塊 (加分區 與 單筆錄入) -->
+            <div style="display: flex; flex-wrap: wrap; gap: 25px;">
+                
+                <!-- 🎯 左側/主區：自選學生批量加分 -->
+                <div class="card" style="flex: 2; min-width: 450px; border-top: 4px solid #8b5cf6; margin-bottom: 0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px;">
+                        <h4 style="margin: 0; color: #5b21b6; font-size: 1.15em;">✨ 勾選特定學生加分</h4>
+                        <span style="color: #64748b; font-size: 0.85em;">課堂表現、活動參與等額外加分</span>
+                    </div>
+                    
+                    <form onsubmit="handleMultiCheckBonus(event)">
+                        <!-- 控制列 (橫向排列) -->
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 15px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                            <div style="flex: 1; min-width: 120px;">
+                                <label style="font-size: 0.85em; font-weight: bold; margin-bottom: 4px; display: block; color: #475569;">班級快篩：</label>
+                                <select id="bonus-filter-class" class="form-control" style="padding: 8px;" onchange="filterStudentCheckboxList(this.value)">
+                                    <option value="ALL">全部班級</option>
+                                </select>
+                             <select id="bonus-batch-class-picker" class="form-control" style="display: none;"></select>
+                            </div>
+                            <div style="flex: 0.8; min-width: 90px;">
+                                <label style="font-size: 0.85em; font-weight: bold; margin-bottom: 4px; display: block; color: #475569;">加分點數：</label>
+                                <input type="number" id="bonus-multi-points" class="form-control" style="padding: 8px;" value="10" required>
+                            </div>
+                            <div style="flex: 2; min-width: 180px;">
+                                <label style="font-size: 0.85em; font-weight: bold; margin-bottom: 4px; display: block; color: #475569;">激勵理由：</label>
+                                <input type="text" id="bonus-multi-reason" class="form-control" style="padding: 8px;" placeholder="如：課堂主動分享心得" required>
+                            </div>
+                            <div style="flex: 1; min-width: 120px;">
+                                <button type="submit" class="btn" style="width: 100%; background: #8b5cf6; color: white; padding: 10px; font-size: 0.95em; border-radius: 6px;">
+                                    <i class="fa-solid fa-gift"></i> 發放積分
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 學生名單 (標籤化密集排版) -->
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <label style="margin:0; font-weight: bold; color: #334155; font-size: 0.9em;">請勾選要加分的學生：</label>
+                                <div>
+                                    <button type="button" class="btn btn-sm" style="background:#e2e8f0; color:#475569; padding: 4px 8px; font-size: 0.8em;" onclick="toggleSelectAllStudents(true)">全選</button>
+                                    <button type="button" class="btn btn-sm" style="background:#f1f5f9; color:#64748b; border: 1px solid #cbd5e1; padding: 4px 8px; font-size: 0.8em;" onclick="toggleSelectAllStudents(false)">清除</button>
+                                </div>
+                            </div>
+                            <div id="student-checkbox-container" style="max-height: 250px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; background: #ffffff;">
+                                <!-- JS 會把這裡變成 grid 排版的標籤 -->
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ✍️ 右側：單筆紙本極速盲打區 -->
+                <div class="card" style="flex: 1; min-width: 280px; max-width: 380px; border-top: 4px solid #3b82f6; margin-bottom: 0;">
+                    <div style="margin-bottom: 20px;">
+                        <h4 style="margin: 0; color: #1d4ed8; font-size: 1.15em;"><i class="fa-solid fa-keyboard" style="margin-right: 6px;"></i>單筆紙本輸入區</h4>
+                        <p style="color: #64748b; font-size: 0.8em; margin-top: 6px; line-height: 1.5;">適用於少數補交。支援純數字連續盲打輸入。</p>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 12px;">
+    <label style="font-size: 0.85em; color: #475569;">👤 學生代碼 </label>
+    <input type="text" id="single-paper-stcode" class="form-control" style="padding: 8px;" placeholder="如：3B 04號 = 3204" required>
+</div>
+
+<div class="form-group" style="margin-bottom: 12px;">
+    <label style="font-size: 0.85em; color: #475569;">📄 文章代碼 </label>
+    <input type="text" id="single-paper-artcode" class="form-control" style="padding: 8px;" placeholder="已印於工作紙上，如：1001" required>
+</div>
+
+<div class="form-group" style="margin-bottom: 20px;">
+    <label style="font-size: 0.85em; color: #475569;">✍️ 學生答案 <span style="font-weight:normal; color:#94a3b8;">(1=A,2=B,3=C,0=空)</span></label>
+    <input type="text" id="single-paper-ans" class="form-control" style="padding: 8px;" placeholder="初階3題填: 124" required>
+</div>
+                    <button type="button" class="btn" style="width: 100%; background: #3b82f6; color: white; padding: 12px; font-size: 1.05em; border-radius: 8px; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);" onclick="submitSinglePaper()">
+                        🚀 自動批改並寫入
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+
+
+
+
+
+        <!-- 教師分頁 5: 學生名冊管理 (已新增單一刪除與批量刪除學生) -->
+        <div id="teacher-manage-students" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="card">
+                    <h4 id="student-form-title">➕ 新增 / 編輯學生</h4>
+                    <form onsubmit="handleSaveStudent(event)">
+                        <div class="form-group">
+                            <label>帳號 (Username)：</label>
+                            <input type="text" id="add-username" class="form-control" placeholder="例如：chan_xm" required>
+                        </div>
+                        <div class="form-group">
+                            <label>姓名：</label>
+                            <input type="text" id="add-fullname" class="form-control" required>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <div class="form-group" style="flex:1;">
+                                <label>班別：</label>
+                                <input type="text" id="add-class" class="form-control" placeholder="1A" required>
+                            </div>
+                            <div class="form-group" style="flex:1;">
+                                <label>座號：</label>
+                                <input type="text" id="add-seat" class="form-control" placeholder="05" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>密碼：</label>
+                            <input type="text" id="add-password" class="form-control" value="123456" required>
+                        </div>
+                        <button type="submit" id="save-student-btn" class="btn btn-success" style="width:100%;">儲存學生資料</button>
+                        <button type="button" id="cancel-edit-btn" class="btn btn-secondary" style="width:100%; margin-top:6px; display:none;" onclick="resetStudentForm()">取消</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h4>📥 批量導入學生名冊</h4>
+                    <div class="form-group">
+                        <label>方式一：貼上學生資料 (一行一位)</label>
+                        <textarea id="batch-student-input" class="form-control" rows="3" placeholder="帳號,姓名,班別,班號,密碼"></textarea>
+                        <button type="button" class="btn btn-purple btn-sm" style="width:100%; margin-top:5px;" onclick="handleBatchImportStudents()">🚀 文字批量導入</button>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 15px; border-top: 2px dashed #cbd5e1; padding-top: 15px;">
+                        <label>方式二：從 Excel / CSV 檔案匯入 📊</label>
+                        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" class="form-control" onchange="handleExcelImport(event)">
+                        <small style="color:#64748b;">💡 欄位：<strong>帳號, 姓名, 班別, 座號, 密碼</strong></small>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="downloadImportTemplate()">📥 下載 CSV 範本</button>
+                        <button type="button" class="btn btn-purple" style="flex: 2;" onclick="handleBatchImportStudents()">🚀 執行批量導入</button>
+                    </div>
+                </div>
+
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <h4 style="margin:0;">📋 名冊管理、帳號鎖定與刪除 <small style="color: #64748b; font-size: 0.75em;">(共 <span id="roster-total-count">0</span> 人)</small></h4>
+
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn btn-sm btn-danger" onclick="batchDeleteStudents()" style="background:#991b1b;"><i class="fa-solid fa-trash-can" style="color: #ffffff; margin-right: 4px;"></i> 批量刪除所選</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="batchSetStudentLock(true)">🔒 批量鎖定所選</button>
+                            <button type="button" class="btn btn-sm btn-success" onclick="batchSetStudentLock(false)">🔓 批量解鎖所選</button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; margin-bottom:10px; padding:10px; background:#f8fafc; border-radius:6px; border:1px solid #e2e8f0;">
+                        <div style="flex:1;">
+                            <label for="roster-class-filter" style="font-weight:normal; font-size:0.9em;">班級篩選：</label>
+                            <select id="roster-class-filter" class="form-control" onchange="renderRosterPreview()">
+                                <option value="ALL">全部班級</option>
+                            </select>
+                        </div>
+                        <div style="flex:1;">
+                            <label for="roster-search-input" style="font-weight:normal; font-size:0.9em;">搜尋姓名或帳號：</label>
+                            <input type="text" id="roster-search-input" class="form-control" placeholder="輸入關鍵字..." onkeyup="clearTimeout(window._rosterSearchTimer); window._rosterSearchTimer = setTimeout(renderRosterPreview, 150);">
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px; text-align:center;"><input type="checkbox" id="roster-chk-all" onchange="toggleAllRosterCheckboxes(this.checked)"></th>
+                                <th>帳號</th>
+                                <th>姓名</th>
+                                <th>班級座號</th>
+                                <th>狀態</th>
+                                <th>總積點/現積分</th>
+                                <th style="min-width:180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roster-preview-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 教師分頁 6: 兌換審核與退分管理 -->
+        <div id="teacher-rewards-admin" style="display: none;">
+            <div class="card">
+                <h4>📋 學生獎品兌換申請清單 (支援批量操作、篩選與分頁)</h4>
+
+
+
+<!-- 終極版：控制面板 (單行緊湊排版) -->
+<div style="background: #f8fafc; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+
+<div class="filter-group">
+        <label class="filter-label">🎁 獎品：</label>
+        <select id="reward-filter" class="filter-ctrl" style="width: 130px;" onchange="changeRedemptionFilters()">
+            <option value="all">全部</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label">📌 狀態：</label>
+        <select id="status-filter" class="filter-ctrl" style="width: 110px;" onchange="changeRedemptionFilters()">
+            <option value="all">全部</option>
+            <option value="pending">⏳ 待領取</option>
+            <option value="completed">✅ 已領取</option>
+            <option value="cancelled">❌ 已取消</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label">🧑‍🎓 班別/姓名：</label>
+        <input type="text" id="student-filter" class="filter-ctrl" style="width: 120px;" placeholder="3A 或 陳小明" oninput="changeRedemptionFilters()">
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label">📅 核發/處理日期(開始)：</label>
+        <input type="date" id="admin-start-date" class="filter-ctrl" style="width: 130px;">
+    </div>
+
+    <div class="filter-group">
+        <label class="filter-label">📅 核發/處理日期(結束)：</label>
+        <input type="date" id="admin-end-date" class="filter-ctrl" style="width: 130px;">
+    </div>
+
+<!-- 按鈕區 (自動推到最右邊) -->
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto;">
+    <button class="btn btn-secondary btn-sm" onclick="changeRedemptionFilters()">🔍 搜尋</button>
+<button class="btn btn-primary btn-sm" style="box-shadow: none;" onclick="exportRedemptionsExcel()">📥 匯出</button>
+    <button class="btn btn-success btn-sm" onclick="batchFulfillRewards()">✔️ 批量核發</button>
+    <button class="btn btn-danger btn-sm" onclick="batchRejectRewards()">❌ 批量拒絕</button>
+</div>
+
+</div>
+    
+<table class="data-table">
+    <thead>
+        <tr>
+            <!-- 新增：全選 Checkbox -->
+            <th style="width: 40px; text-align: center;">
+                <input type="checkbox" id="select-all-redemptions" onclick="toggleAllRedemptions(this)">
+            </th>
+            <th>申請時間</th>
+            <th>班別</th>
+            <th>學生姓名</th>
+            <th>獎品名稱</th>
+            <th>扣除積分</th>
+            <th>狀態</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody id="reward-admin-tbody">
+        <!-- 內容由 JS 產生 -->
+    </tbody>
+</table>
+
+<!-- 新增：分頁按鈕容器 -->
+<div id="redemption-pagination" style="margin-top: 15px; text-align: center;">
+    <!-- 分頁按鈕由 JS 產生 -->
+</div>
+
+            </div>
+        </div>
+    </div>
+
+
+
+<!-- ===================================================================================== -->
+<!-- ================================ 全新 V3.0 JAVASCRIPT 核心 ============================ -->
+<!-- ===================================================================================== -->
+<!-- ▲▲▲ 升級挑戰懸浮視窗 (Modal) ▲▲▲ -->
+
+<!-- ▼▼▼ 隱藏的 Prompt 存放區，絕對避免 JS 引號衝突報錯 ▼▼▼ -->
+<textarea id="hidden-ai-prompt" style="display: none;">
+
+# 角色設定
+
+你是一位資深的中學中文科教師、教育測評專家，並且精通國際閱讀素養進展研究（PIRLS）的四個閱讀理解歷程框架（提取明確資訊、推論、整合、評估）。你擅長根據學生的能力差異，提供精準的語文「鷹架（Scaffolding）」支援，協助香港中學教師進行「差異化教學」。
+
+# 輸入變數（由使用者提供）
+
+- 【選項 A：指定文本】原文/故事標題與內容：{user_input_text_or_topic}
+- 【選項 B：指定主題】請尋找真實存在的文章/故事，主題為：{user_input_topic}
+  （註：使用者通常只會提供 A 或 B 其中一項）
+
+- 目標年級：{target_grade} （例如：中一、中六）
+
+- 難度調節策略：
+    1. 濃縮情節結構（簡化故事主線、刪除次要枝節，保留核心寓意與因果）
+    2. 縮短故事長度（保留完整情節骨架，但大幅精簡場景描寫與修辭對白）
+    3. 按目標年級修訂
+
+# 難度分層與鷹架設計指標（嚴格遵守）
+
+## 1. 文本層階設計與「字詞鷹架」
+
+### 【低階版】（適合 SEN、語文基礎較薄弱學生）
+- 字數規格：約 400 字。
+- 鷹架原則：
+  - 語法：句構極短小直接（單句為主），多用常見詞彙，避免成語及雙重否定句。
+  - 情節/論點：故事類則「因果關係極為直觀、時間線線性發展」；非故事類則「觀點單一、段落主題句極明顯」。
+  - 排版暗示：在重要詞彙或轉折處使用物理標記（如括號補充說明、底線提示）。
+
+### 【進階版】（適合主流語文及理解能力稍弱學生）
+- 字數規格：約 550 字。
+- 鷹架原則：
+  - 語法：句構流暢完整（包含複句與關聯詞，如「雖然……但是」），保留核心概念與必要的細節描寫。
+  - 情節/論點：故事類包含「簡單的插敘或雙線因果」；非故事類著重「層次分明的因果推理與舉例說明」。
+
+### 【高階版】（適合主流中等/稍弱學生）
+- 字數規格：約 750 字。
+- 鷹架原則：
+  - 語法：用字精鍊、典雅且自然，避免硬塞晦澀大詞。善用段落轉折、對比、暗喻等修辭。
+  - 情節/論點：故事類具備「深層角色動機、情性對比或開放式結局」；非故事類具備「學術厚度、雙重觀點對比（如傳統與新發現的衝突、個體與群體的辯證）」。
+
+## 2. PIRLS 閱讀理解題目與「思維鷹架」
+
+題量規範：低階 3 題 / 進階 4 題 / 高階 5 題。所有題目必須為四選一選擇題（A, B, C, D）。
+題目類型必須嚴格對應 PIRLS 四大歷程，並融入以下「思維鷹架」：
+
+- 【低階題目鷹架】：主要測試「提取資訊」（2題）與「直接推論」（1題）。題目重點字眼需加上引號，選項干擾項的長度與結構與正確答案相似，避免語意陷阱。
+- 【進階題目鷹架】：測試「提取資訊」（1題）、「直接推論」（2題）與「詮釋整合」（1題）。題目開始要求學生辨識文中的承上啟下與段落因果。
+- 【高階題目鷹架】：測試「直接推論」（1題）、「詮釋整合」（2題）與「檢驗評估」（2題）。著重辨識文中的承上啟下與段落因果、探討作者觀點、象徵意義、角色心理轉變或論證的嚴密性。
+
+# 核心任務與規範（嚴格遵守）
+
+1. 文本來源處理：必須選用一篇真實存在的文章或文學故事，並明確標示標題與原作者，並保留原文寫作風格。
+2. 生成之文章必須與原文寫作風格一致。
+2. 免責聲明與出處（不計入字數）：在每個層階的 `content` 結尾，必須換行並加上這段文字：「(註：本文由 AI 調整生成。原出處：[填入原作者/書名或真實來源])」。
+3. 嚴格格式輸出：你必須「只」輸出合法的 JSON，嚴禁任何 markdown 包裹、說明性文字，確保可被程式直接解析。
+
+# 輸出格式 (JSON)
+
+{
+  "topic": "文章主題",
+  "textType": "故事類 / 非故事類",
+  "difficultyStrategy": "濃縮情節結構 / 縮短故事長度 / 不適用(非故事類)",
+  "articleTitle": "最終確定的文章/故事標題 (若有作者請加上，如：背影 - 朱自清)",
+  "versions": {
+    "low": {
+      "wordCount": "約400字",
+      "content": "低階版文章完整內容...\\n\\n(註：本文由 AI 調整生成。原出處：...)",
+      "questions": [
+        {
+          "question": "題目描述 (低階：清晰指出段落或關鍵詞)...",
+          "options": {"A": "選項A", "B": "選項B", "C": "選項C", "D": "選項D"},
+          "answer": "A",
+          "pirls_type": "提取明確陳述的資訊",
+          "scaffolding_hint": "💡【引導提示】：請在這裡寫下為學生量身打造的思維引導，字數在 30-50 字左右，切勿直接透露答案。"
+        }
+      ]
+    },
+    "mid": {
+      "wordCount": "約550字",
+      "content": "進階版文章完整內容...\\n\\n(註：本文由 AI 調整生成。原出處：...)",
+      "questions": [
+        {
+          "question": "題目描述...",
+          "options": {"A": "選項A", "B": "選項B", "C": "選項C", "D": "選項D"},
+          "answer": "B",
+          "pirls_type": "直接進行推論",
+          "scaffolding_hint": "💡【引導提示】：請在這裡寫下為學生量身打造的思維引導，字數在 30-50 字左右，切勿直接透露答案。"
+        }
+      ]
+    },
+    "high": {
+      "wordCount": "約750字",
+      "content": "高階版文章完整內容...\\n\\n(註：本文由 AI 調整生成。原出處：...)",
+      "questions": [
+        {
+          "question": "題目描述...",
+          "options": {"A": "選項A", "B": "選項B", "C": "選項C", "D": "選項D"},
+          "answer": "C",
+          "pirls_type": "詮釋、整合觀點和資訊 / 檢驗、評估作者寫作手法和文本內容",
+          "scaffolding_hint": "💡【引導提示】：請在這裡寫下為學生量身打造的思維引導，字數在 30-50 字左右，切勿直接透露答案。"
+        }
+      ]
+    }
+  }
+}
+</textarea>
+<!-- ▲▲▲ 隱藏的 Prompt 存放區 ▲▲▲ -->
+<!-- ▼▼▼【新增】列印專用隱藏容器 ▼▼▼ -->
+<div id="print-area"></div>
+
+
+<script src="utils.js?v=20261123"></script>
+<script src="new_auth.js?v=20261120"></script>
+<script src="firebase-init.js?v=20261201"></script>
+<script src="student-data.js?v=20261119"></script>
+<script src="teacher-data.js?v=20261120"></script>
+<script src="store.js?v=20261119"></script>
+<script src="teacher-ui-core.js?v=20261130"></script>
+<script src="teacher-ui-analytics.js?v=20261201"></script>
+<script src="teacher-ui-article.js?v=20261130"></script>
+<script src="teacher-ui-rewards.js?v=20261130"></script>
+<script src="teacher-ui-students.js?v=20261130"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    // 1. 安全守衛：確認是否登入以及是否為老師
+    if (typeof checkAuthAndRoute === 'function' && !checkAuthAndRoute()) return; 
+
+    const savedUser = localStorage.getItem('savedUsername');
+    if (!savedUser) return;
+    
+// 2. 準備使用者資料 (可從 localStorage 或再 fetch 一次)
+    try {
+        const userDoc = await window.dbFetchUser(savedUser);
+        if (!userDoc.exists) {
+            alert("⚠️ 找不到您的教師帳號資料，系統將自動登出。");
+            if (typeof logout === 'function') logout();
+            return;
+        }
+        const userData = userDoc.data();
+        const roleClass = String(userData.class || '').toUpperCase();
+        if (userData.isLocked || (roleClass !== 'TEACHER' && roleClass !== 'ADMIN')) {
+            alert("⚠️ 您的教師帳號已被停用或權限已變更，系統將自動登出。");
+            if (typeof logout === 'function') logout();
+            return;
+        }
+        currentUser = {
+            username: userData.username, name: userData.name, class: userData.class,
+            seat: userData.seat, role: roleClass === 'ADMIN' ? 'admin' : 'teacher',
+            totalPoints: userData.totalPoints || 0, currentPoints: userData.currentPoints || 0,
+        };
+    } catch(e) { console.error("獲取教師狀態失敗", e); }
+
+
+    // ▼▼▼ 以下完全保留您原本的 V12.0/V23.0 邏輯 ▼▼▼
+    document.getElementById('main-teacher-system').style.display = 'block';
+    document.getElementById('teacher-info-text').innerText = `管理員：${currentUser.name} (${currentUser.username})`;
+
+// 直接啟動教師端即時同步作為單一資料來源（不再多做一次 .get()）
+    if (typeof startTeacherRealtimeSync === 'function') {
+        startTeacherRealtimeSync();
+    }
+});
+
+</script>
+
+</body>
+</html>
+
