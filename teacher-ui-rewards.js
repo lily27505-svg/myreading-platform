@@ -570,10 +570,14 @@ const targetLogs = getFilteredRedemptions().filter(r => r.status !== 'cancelled'
 
     const wb = XLSX.utils.book_new();
     const summaryData = [...reportTitleInfo, headerRow];
+    const safeCell = (v) => {
+        const s = String(v == null ? '' : v);
+        return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+    };
     sortedUids.forEach(uid => {
         const data = groupedData[uid];
         const itemsList = Object.entries(data.items).map(([name, count]) => `${name} x${count}`).join("  /  ");
-        summaryData.push([data.class, data.seat || '-', data.name, itemsList, `-${data.totalCost}`]);
+        summaryData.push([safeCell(data.class), safeCell(data.seat || '-'), safeCell(data.name), safeCell(itemsList), `-${data.totalCost}`]);
     });
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "總表");
@@ -585,7 +589,7 @@ const targetLogs = getFilteredRedemptions().filter(r => r.status !== 'cancelled'
             const data = groupedData[uid];
             if (data.class === className) {
                 const itemsList = Object.entries(data.items).map(([name, count]) => `${name} x${count}`).join("  /  ");
-                classSheetData.push([data.class, data.seat || '-', data.name, itemsList, `-${data.totalCost}`]);
+                classSheetData.push([safeCell(data.class), safeCell(data.seat || '-'), safeCell(data.name), safeCell(itemsList), `-${data.totalCost}`]);
             }
         });
         const safeSheetName = className.replace(/[\\\/*?:\[\]]/g, "").substring(0, 30) || "未分班";

@@ -1129,7 +1129,9 @@ function downloadPaperTemplate() {
     csv += "【文章代碼對照】\n代碼,文章名稱\n";
     const artMap = getArticleCodeMap();
     Object.keys(artMap).forEach(code => {
-        csv += `${code},"${String(artMap[code].title || '').replace(/"/g, '""')}"\n`;
+        let safeTitle = String(artMap[code].title || '');
+        if (/^[=+\-@\t\r]/.test(safeTitle)) safeTitle = "'" + safeTitle;
+        csv += `${code},"${safeTitle.replace(/"/g, '""')}"\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

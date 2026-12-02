@@ -407,14 +407,21 @@ async function deleteSubmission(docId, username, points) {
     try {
         const result = await dbDeleteSubmission(docId, username, points);
         studentSubmissionsCache = studentSubmissionsCache.filter(sub => sub.id !== docId);
-
-        // 若刪除的是重做紀錄，同步在前端快取恢復前一次被覆蓋的作答紀錄
-        if (result && result.reactivatedSubmissionId) {
-            const reactivatedSub = studentSubmissionsCache.find(sub => sub.id === result.reactivatedSubmissionId);
-            if (reactivatedSub) {
-                reactivatedSub.isActive = true;
-            }
+        if (typeof historicalSubmissionsCache !== 'undefined' && Array.isArray(historicalSubmissionsCache)) {
+            historicalSubmissionsCache = historicalSubmissionsCache.filter(sub => sub.id !== docId);
         }
+        if (typeof realtimeSubmissionsCache !== 'undefined' && Array.isArray(realtimeSubmissionsCache)) {
+            realtimeSubmissionsCache = realtimeSubmissionsCache.filter(sub => sub.id !== docId);
+        }
+        if (result && result.reactivatedSubmissionId) {
+            [studentSubmissionsCache, historicalSubmissionsCache, realtimeSubmissionsCache].forEach(arr => {
+                if (Array.isArray(arr)) {
+                    const target = arr.find(sub => sub.id === result.reactivatedSubmissionId);
+                    if (target) target.isActive = true;
+                }
+            });
+        }
+
         submissionsCache = studentSubmissionsCache;
 
         const st = allUsersCache.find(u => u.username === username);

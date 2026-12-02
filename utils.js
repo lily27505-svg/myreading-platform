@@ -168,6 +168,11 @@ function parseTimestampMs(dateStr) {
         const fallback = new Date(dateStr).getTime();
         return isNaN(fallback) ? 0 : fallback;
     }
+
+window.getCurrentAcademicYear = getCurrentAcademicYear;
+window.getFormattedCurrentDate = getFormattedCurrentDate;
+window.parseTimestampMs = parseTimestampMs;
+
     /* ========================================================
        2. 年級、班級與動態範疇輔助函式
     ======================================================== */

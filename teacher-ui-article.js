@@ -1490,13 +1490,14 @@ function printWorksheet(articleKey, diff, isAnswerKey = false) {
         printArea.setAttribute('style', prevInlineStyle);
     }
 
+document.body.classList.remove('printing-report');
     document.body.classList.add('printing-worksheet');
 
     const cleanupWorksheetPrint = () => {
         document.body.classList.remove('printing-worksheet');
+        printArea.innerHTML = '';
     };
     window.addEventListener('afterprint', cleanupWorksheetPrint, { once: true });
-
     setTimeout(() => {
         window.print();
     }, 300);

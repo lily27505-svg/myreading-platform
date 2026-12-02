@@ -2,7 +2,7 @@
        4. 學生端核心流程 (階梯閱讀、連續滿分升級判定)
     ======================================================== */
 function switchStudentTab(tab, element) {
-    localStorage.setItem('savedStudentTab', tab);
+    if (window.safeStorage) window.safeStorage.setItem('savedStudentTab', tab);
     
     document.querySelectorAll('#main-student-system .tab-btn').forEach(btn => btn.classList.remove('active'));
     
@@ -168,7 +168,7 @@ function startStudentRealtimeSync(docId, username) {
             console.log("📚 學生端即時資料載入並快取完成!");
             if (typeof renderStudentStore === 'function') renderStudentStore();
             if (typeof renderStudentRedemptionHistory === 'function') renderStudentRedemptionHistory();
-            switchStudentTab(localStorage.getItem('savedStudentTab') || 'reading');
+            switchStudentTab((window.safeStorage ? window.safeStorage.getItem('savedStudentTab') : null) || 'reading');
         }
     };
 

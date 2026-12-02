@@ -485,16 +485,18 @@ async function dbDeleteSubmission(docId, username, pointsToDeduct) {
 
 // 批量套用篇章設定
 async function dbBatchApplyArticleSettings(selectedKeys, updatesPayload) {
-    const batch = db.batch();
-    
-    selectedKeys.forEach(key => {
-        const articleRef = db.collection("articles").doc(key);
-        batch.update(articleRef, updatesPayload);
-    });
-
-    await batch.commit();
+    const CHUNK_SIZE = 400;
+    for (let i = 0; i < selectedKeys.length; i += CHUNK_SIZE) {
+        const chunk = selectedKeys.slice(i, i + CHUNK_SIZE);
+        const batch = db.batch();
+        chunk.forEach(key => {
+            batch.update(db.collection("articles").doc(key), updatesPayload);
+        });
+        await batch.commit();
+    }
     return true;
 }
+
 
 // 批量寫入自選加分與作答紀錄 (含安全分片 + Transaction 內防 TOCTOU 檢查)
 async function dbBatchAddBonusPoints(usersToUpdate, pts, reason, timeStr, academicYear) {

@@ -116,7 +116,9 @@ async function login(userParam, passParam, isAutoLogin = false) {
     loginBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在驗證...';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const isTeacherAttempt = urlParams.get('role') === 'teacher';
+    const teacherSec = document.getElementById('teacher-login-section');
+    const isTeacherAttempt = urlParams.get('role') === 'teacher' || Boolean(teacherSec && teacherSec.style.display !== 'none');
+
     let username, password;
 
     if (isAutoLogin) {
@@ -147,7 +149,9 @@ async function login(userParam, passParam, isAutoLogin = false) {
         return;
     }
 
-    try {
+try {
+        await ensureAnonymousFirebaseAuth();
+
         const verifyFunc = window.dbVerifyUserLogin || (typeof dbVerifyUserLogin !== 'undefined' ? dbVerifyUserLogin : null);
         if (!verifyFunc) throw new Error("資料庫驗證函式遺失，請確認 student-data.js 有載入");
 
@@ -182,8 +186,6 @@ async function login(userParam, passParam, isAutoLogin = false) {
             }
             return;
         }
-
-        await ensureAnonymousFirebaseAuth();
 
         // 依據實際資料庫身分寫入權限（密碼僅暫存於 sessionStorage 供同分頁閒置預填，不落盤 localStorage）
         window.safeStorage.setItem('savedUsername', username);

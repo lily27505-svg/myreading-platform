@@ -40,9 +40,8 @@ function mergeSubmissionsCaches() {
 
 async function ensureHistoricalSubmissionsLoaded() {
     if (hasLoadedHistoricalSubmissions) return;
-    const currentYear = typeof getCurrentAcademicYear === 'function' ? getCurrentAcademicYear() : '';
     try {
-        const snap = await db.collection('submissions').where('academicYear', '!=', currentYear).get();
+        const snap = await db.collection('submissions').get();
         historicalSubmissionsCache = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         hasLoadedHistoricalSubmissions = true;
         mergeSubmissionsCaches();
@@ -476,9 +475,7 @@ if (window.teacherScheduledCheckInterval) {
         window.teacherScheduledCheckInterval = null;
     }
 
-const getTeacherScheduleMs = (timeStr) => (typeof parseTimestampMs === 'function')
-        ? parseTimestampMs(timeStr)
-        : (new Date(timeStr).getTime() || 0);
+const getTeacherScheduleMs = (timeStr) => window.parseTimestampMs(timeStr);
 
 const isTeacherArticlePublished = (art, nowMs = Date.now()) => {
         if (!art) return false;

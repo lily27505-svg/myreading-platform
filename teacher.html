@@ -972,27 +972,28 @@
 <div id="print-area"></div>
 
 
-<script src="utils.js?v=20261123"></script>
-<script src="new_auth.js?v=20261120"></script>
+<script src="utils.js?v=20261202"></script>
+<script src="new_auth.js?v=20261202"></script>
 <script src="firebase-init.js?v=20261201"></script>
 <script src="student-data.js?v=20261119"></script>
-<script src="teacher-data.js?v=20261120"></script>
+<script src="teacher-data.js?v=20261202"></script>
 <script src="store.js?v=20261119"></script>
-<script src="teacher-ui-core.js?v=20261130"></script>
-<script src="teacher-ui-analytics.js?v=20261201"></script>
-<script src="teacher-ui-article.js?v=20261130"></script>
-<script src="teacher-ui-rewards.js?v=20261130"></script>
-<script src="teacher-ui-students.js?v=20261130"></script>
+<script src="teacher-ui-core.js?v=20261202"></script>
+<script src="teacher-ui-analytics.js?v=20261202"></script>
+<script src="teacher-ui-article.js?v=20261202"></script>
+<script src="teacher-ui-rewards.js?v=20261202"></script>
+<script src="teacher-ui-students.js?v=20261202"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     // 1. 安全守衛：確認是否登入以及是否為老師
     if (typeof checkAuthAndRoute === 'function' && !checkAuthAndRoute()) return; 
 
-    const savedUser = localStorage.getItem('savedUsername');
+    const savedUser = window.safeStorage ? window.safeStorage.getItem('savedUsername') : null;
     if (!savedUser) return;
     
 // 2. 準備使用者資料 (可從 localStorage 或再 fetch 一次)
     try {
+        if (typeof ensureAnonymousFirebaseAuth === 'function') await ensureAnonymousFirebaseAuth();
         const userDoc = await window.dbFetchUser(savedUser);
         if (!userDoc.exists) {
             alert("⚠️ 找不到您的教師帳號資料，系統將自動登出。");
