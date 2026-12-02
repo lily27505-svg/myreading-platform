@@ -44,27 +44,20 @@ function initializeApp() {
         }
         
         db = firebase.firestore();
-        db.enablePersistence({ synchronizeTabs: true }).catch(err => {
+        db.enablePersistence().catch(err => {
             console.warn("Firestore 本地持久化快取未啟用（將使用記憶體快取模式）:", err.code);
         });
 
         // 🛡️ V3.0 匿名登入初始化（支援 iPadOS 15.3 私密瀏覽記憶體模式）
-        if (typeof firebase.auth === 'function') {
+         if (typeof firebase.auth === 'function') {
             window.ensureFirebaseAuth = function() {
-                const auth = firebase.auth();
-                if (auth.currentUser) {
-                    return Promise.resolve(auth.currentUser);
-                }
-                return auth.signInAnonymously().catch(err => {
-                    console.warn("Firebase 匿名登入失敗:", err.code, err.message);
-                    throw err;
-                });
+                return (typeof ensureAnonymousFirebaseAuth === 'function')
+                    ? ensureAnonymousFirebaseAuth()
+                    : Promise.resolve(firebase.auth().currentUser);
             };
-            window.ensureFirebaseAuth().catch(() => {});
         } else {
             console.warn("⚠️ 尚未引入 firebase-auth-compat.js，請檢查 HTML script 標籤！");
         }
-
         console.log("⚡ Firebase V8 Compat Mode 連線成功！");
 
 // ▼▼▼ 核心修正：只在「有登入按鈕」的頁面 (index.html) 才執行自動登入與角色檢查

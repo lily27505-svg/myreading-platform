@@ -10,16 +10,38 @@ function isLoginPagePath(pathname) {
 }
 
 async function ensureAnonymousFirebaseAuth() {
-    try {
-        if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
-            const auth = firebase.auth();
-            if (!auth.currentUser) {
-                await auth.signInAnonymously();
-            }
-        }
-    } catch (authErr) {
-        console.warn("⚠️ Firebase Anonymous Auth 未啟用或失敗（將以過渡模式繼續）：", authErr.code || authErr.message, "\n提示：若需啟用 request.auth != null 規則，請至 Firebase Console > Authentication > Sign-in method 開啟「匿名」。");
+    if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') return;
+    const auth = firebase.auth();
+    if (auth.currentUser) return auth.currentUser;
+
+    // 單例鎖：避免 firebase-init.js 與頁面同時重複呼叫 signInAnonymously()
+    if (!window.__anonAuthPromise) {
+        window.__anonAuthPromise = new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                reject(new Error("Auth timeout (iOS Safari 連線逾時)"));
+            }, 6000);
+
+            const unsub = auth.onAuthStateChanged(user => {
+                if (user) {
+                    clearTimeout(timer);
+                    unsub();
+                    resolve(user);
+                } else {
+                    unsub();
+                    auth.signInAnonymously()
+                        .then(cred => { clearTimeout(timer); resolve(cred.user); })
+                        .catch(err => { clearTimeout(timer); reject(err); });
+                }
+            }, err => {
+                clearTimeout(timer);
+                reject(err);
+            });
+        }).catch(authErr => {
+            window.__anonAuthPromise = null;
+            console.warn("⚠️ Firebase Anonymous Auth 失敗或逾時：", authErr.code || authErr.message);
+        });
     }
+    return window.__anonAuthPromise;
 }
 
 function checkAuthAndRoute() {
