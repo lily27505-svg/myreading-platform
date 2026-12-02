@@ -177,7 +177,10 @@ try {
         const verifyFunc = window.dbVerifyUserLogin || (typeof dbVerifyUserLogin !== 'undefined' ? dbVerifyUserLogin : null);
         if (!verifyFunc) throw new Error("資料庫驗證函式遺失，請確認 student-data.js 有載入");
 
-        const { valid, userDoc } = await verifyFunc(username, password);
+            const { valid, userDoc } = await Promise.race([
+            verifyFunc(username, password),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("連線資料庫逾時，請檢查網路或重新整理再試")), 8000))
+        ]);
 
         if (!valid || !userDoc || !userDoc.exists) {
             window.safeStorage.removeItem('savedUsername');

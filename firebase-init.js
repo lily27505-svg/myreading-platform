@@ -44,9 +44,9 @@ function initializeApp() {
         }
         
         db = firebase.firestore();
-        db.enablePersistence().catch(err => {
-            console.warn("Firestore 本地持久化快取未啟用（將使用記憶體快取模式）:", err.code);
-        });
+        // 強制使用 Long Polling，解決 iOS Safari / 學校網路下 WebChannel 靜默卡死問題
+        db.settings({ experimentalForceLongPolling: true });
+        // 註：iOS Safari 跨頁跳轉時 enablePersistence() 極易鎖死 IndexedDB，早讀課建議改用純記憶體快取
 
         // 🛡️ V3.0 匿名登入初始化（支援 iPadOS 15.3 私密瀏覽記憶體模式）
          if (typeof firebase.auth === 'function') {
