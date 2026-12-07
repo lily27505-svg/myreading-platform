@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="style.css?v=20261204">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 
 
 </head>
@@ -194,9 +195,16 @@
                         <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">🏫 選擇班別：</label>
                         <select id="leaderboard-class-select" class="form-control" style="width:auto;" onchange="renderTeacherLeaderboard()"></select>
                     </div>
-                    <div style="flex: 1; min-width: 220px;">
+                                        <div style="flex: 1; min-width: 220px;">
                         <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">✏️ 自訂海報標題：</label>
                         <input type="text" id="leaderboard-poster-title" class="form-control" value="閱讀地下城 ‧ 勇者榮譽龍虎榜" oninput="renderTeacherLeaderboard()">
+                    </div>
+                    <div style="flex: 1; min-width: 260px;">
+                        <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">🔗 QR Code 平台網址：</label>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <input type="url" id="leaderboard-poster-url" class="form-control" placeholder="留空則自動使用平台首頁" oninput="saveLeaderboardPosterUrl(this.value)">
+                            <button type="button" class="btn btn-sm btn-secondary" style="white-space:nowrap;" onclick="resetLeaderboardPosterUrl()">🔄 重設首頁</button>
+                        </div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" class="btn btn-sm btn-purple" onclick="openLeaderboardFullscreenPreview()">🖥️ 9:16 全螢幕預覽</button>
@@ -1104,7 +1112,7 @@
 <script src="teacher-data.js?v=20261204"></script>
 <script src="store.js?v=20261119"></script>
 <script src="teacher-ui-core.js?v=20261204"></script>
-<script src="teacher-ui-analytics.js?v=20261207"></script>
+<script src="teacher-ui-analytics.js?v=20261207b"></script>
 <script src="teacher-ui-article.js?v=20261204"></script>
 <script src="teacher-ui-rewards.js?v=20261204"></script>
 <script src="teacher-ui-students.js?v=20261204"></script>

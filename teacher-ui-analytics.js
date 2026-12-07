@@ -1025,7 +1025,39 @@ function getLeaderboardRankedData() {
     };
 }
 
+function getDefaultPlatformUrl() {
+    const cleanHref = window.location.href.split('?')[0].split('#')[0];
+    return cleanHref.replace(/\/teacher(\.html)?$/i, '/');
+}
+
+function saveLeaderboardPosterUrl(val) {
+    if (window.safeStorage && typeof window.safeStorage.setItem === 'function') {
+        window.safeStorage.setItem('leaderboardPosterUrl', String(val || '').trim());
+    }
+}
+
+function resetLeaderboardPosterUrl() {
+    const defaultUrl = getDefaultPlatformUrl();
+    if (window.safeStorage && typeof window.safeStorage.removeItem === 'function') {
+        window.safeStorage.removeItem('leaderboardPosterUrl');
+    } else {
+        saveLeaderboardPosterUrl('');
+    }
+    const urlInput = document.getElementById('leaderboard-poster-url');
+    if (urlInput) {
+        urlInput.value = defaultUrl;
+    }
+}
+
 function renderTeacherLeaderboard() {
+    const urlInput = document.getElementById('leaderboard-poster-url');
+    if (urlInput && !urlInput.dataset.initialized) {
+        const savedUrl = (window.safeStorage && typeof window.safeStorage.getItem === 'function')
+            ? window.safeStorage.getItem('leaderboardPosterUrl')
+            : '';
+        urlInput.value = savedUrl || getDefaultPlatformUrl();
+        urlInput.dataset.initialized = '1';
+    }
     const container = document.getElementById('teacher-leaderboard-content');
     if (!container) return;
     const data = getLeaderboardRankedData();
@@ -1124,9 +1156,9 @@ function generateLeaderboardPosterCanvas() {
     ctx.stroke();
 
     // 榜單卡片繪製
-    const startY = 300;
-    const rowHeight = data.list.length <= 5 ? 250 : 138;
-    const gap = data.list.length <= 5 ? 28 : 16;
+    const startY = 280;
+    const rowHeight = data.list.length <= 5 ? 240 : 126;
+    const gap = data.list.length <= 5 ? 24 : 14;
 
     data.list.forEach((st, idx) => {
         const y = startY + idx * (rowHeight + gap);
@@ -1186,12 +1218,62 @@ function generateLeaderboardPosterCanvas() {
         ctx.fillText(`🪙 ${pts}`, 955, centerY, 240);
     });
 
-    // 底部落款
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '28px "PingFang HK", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('炮台山循道衛理中學 ‧ 閱讀地下城圖書館榮譽榜', 540, 1850);
+    // 底部 QR Code 與落款
+    const urlInput = document.getElementById('leaderboard-poster-url');
+    const platformUrl = (urlInput && urlInput.value.trim()) ? urlInput.value.trim() : getDefaultPlatformUrl();
+    if (typeof qrcode === 'function') {
+        try {
+            const qr = qrcode(0, 'M');
+            qr.addData(platformUrl);
+            qr.make();
+            const modCount = qr.getModuleCount();
+            const qrSize = 132;
+            const pad = 10;
+            const boxSize = qrSize + pad * 2;
+            const boxX = 80;
+            const boxY = 1710;
+
+            ctx.fillStyle = '#ffffff';
+            drawPosterRoundedRect(ctx, boxX, boxY, boxSize, boxSize, 14);
+            ctx.fill();
+
+            const cellSize = qrSize / modCount;
+            ctx.fillStyle = '#0f172a';
+            for (let r = 0; r < modCount; r++) {
+                for (let c = 0; c < modCount; c++) {
+                    if (qr.isDark(r, c)) {
+                        ctx.fillRect(
+                            boxX + pad + c * cellSize,
+                            boxY + pad + r * cellSize,
+                            Math.ceil(cellSize),
+                            Math.ceil(cellSize)
+                        );
+                    }
+                }
+            }
+
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 30px "PingFang HK", "Microsoft JhengHei", sans-serif';
+            ctx.fillText('掃描 QR Code 立即進入閱讀地下城', boxX + boxSize + 28, boxY + 48);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '24px "PingFang HK", "Microsoft JhengHei", sans-serif';
+            ctx.fillText('炮台山循道衛理中學 ‧ 圖書館榮譽榜', boxX + boxSize + 28, boxY + 94);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '20px "PingFang HK", "Microsoft JhengHei", sans-serif';
+            ctx.fillText(platformUrl, boxX + boxSize + 28, boxY + 130, 720);
+        } catch (qrErr) {
+            console.warn('繪製海報 QR Code 失敗:', qrErr);
+        }
+    } else {
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        ctx.fillText('炮台山循道衛理中學 ‧ 閱讀地下城圖書館榮譽榜', 540, 1850);
+    }
 
     return canvas;
 }
