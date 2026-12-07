@@ -1060,14 +1060,14 @@ function getLeaderboardRankedData() {
         currentTop.forEach((u, idx) => {
             const curRank = idx + 1;
             const prevRank = prevRankMap[u.username];
-            if (!prevRank) {
-                u._trend = { type: 'new', text: '🆕 新上榜', color: '#fbbf24' };
+if (!prevRank) {
+                u._trend = { type: 'new', faClass: 'fa-solid fa-star', faGlyph: '\uf005', fallback: '★', text: '新上榜', color: '#fbbf24' };
             } else if (prevRank > curRank) {
-                u._trend = { type: 'up', text: `▲ +${prevRank - curRank}`, color: '#22c55e' };
+                u._trend = { type: 'up', faClass: 'fa-solid fa-arrow-up', fallback: '▲', text: `+${prevRank - curRank}`, color: '#22c55e' };
             } else if (prevRank < curRank) {
-                u._trend = { type: 'down', text: `▼ -${curRank - prevRank}`, color: '#ef4444' };
+                u._trend = { type: 'down', faClass: 'fa-solid fa-arrow-down', fallback: '▼', text: `-${curRank - prevRank}`, color: '#ef4444' };
             } else {
-                u._trend = { type: 'same', text: '➖', color: '#94a3b8' };
+                u._trend = u._trend = { type: 'same', faClass: '', fallback: '', text: '-', color: '#94a3b8' };
             }
         });
     } else {
@@ -1131,7 +1131,7 @@ function renderTeacherLeaderboard() {
         const pts = Number(st.totalPoints !== undefined && st.totalPoints !== null ? st.totalPoints : 0);
         const seatStr = st.seat ? ` (${escapeAnalyticsHtml(st.seat)}號)` : '';
         const trendHtml = st._trend
-            ? ` <span style="font-size:0.85em; font-weight:bold; color:${st._trend.color}; margin-left:6px;">${st._trend.text}</span>`
+            ? ` <span style="font-size:0.85em; font-weight:bold; color:${st._trend.color}; margin-left:6px;"><i class="${st._trend.faClass}"></i> ${st._trend.text}</span>`
             : '';
 
         return `<tr>
@@ -1273,14 +1273,25 @@ function generateLeaderboardPosterCanvas() {
         const classSeat = `${st.class || ''}${st.seat ? ' ' + st.seat + '號' : ''}`;
         ctx.fillText(classSeat, 255, centerY + 24, 430);
 
-        // 排名升降標籤（若有開啟）
+        // 排名升降標籤（海報僅「新上榜」使用 Font Awesome，其餘維持 ▲/▼ 原樣式）
         if (st._trend) {
             ctx.textAlign = 'right';
             ctx.fillStyle = st._trend.color;
-            ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
-            ctx.fillText(st._trend.text, 700, centerY, 150);
+            const useFaInPoster = st._trend.type === 'new'
+                && document.fonts
+                && typeof document.fonts.check === 'function'
+                && document.fonts.check('900 24px "Font Awesome 6 Free"');
+            if (useFaInPoster) {
+                ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.fillText(st._trend.text, 700, centerY, 115);
+                const txtW = Math.min(115, ctx.measureText(st._trend.text).width);
+                ctx.font = '900 24px "Font Awesome 6 Free"';
+                ctx.fillText(st._trend.faGlyph, 700 - txtW - 8, centerY);
+            } else {
+                ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+                ctx.fillText(`${st._trend.fallback} ${st._trend.text}`, 700, centerY, 150);
+            }
         }
-
 
 
         // 累積金幣
