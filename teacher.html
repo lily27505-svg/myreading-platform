@@ -15,7 +15,7 @@
     <!-- ▲▲▲ Firebase SDK ▲▲▲ -->
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261201">
+    <link rel="stylesheet" href="style.css?v=20261204">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
 
@@ -31,19 +31,65 @@
                 <small id="teacher-info-text">管理員：teacher_chan (陳老師)</small>
                 <button type="button" onclick="logout()" class="btn btn-sm btn-secondary" style="margin-left: 10px;"><i class="fa-solid fa-right-from-bracket" style="color: #64748b; margin-right: 4px;"></i> 登出</button>
             </div>
-<div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <!-- ▼▼▼【新增】一鍵備份全系統資料庫 ▼▼▼ -->
+
+<!-- 修改後 -->
+<div id="admin-header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <select id="demo-class-select" class="form-control" style="width: auto; padding: 4px 8px; font-size: 0.85em;">
+                    <option value="1A">1A 班</option><option value="1B">1B 班</option><option value="1C">1C 班</option>
+                    <option value="2A">2A 班</option><option value="2B">2B 班</option><option value="2C">2C 班</option>
+                    <option value="3A">3A 班</option><option value="3B">3B 班</option><option value="3C">3C 班</option>
+                    <option value="4A">4A 班</option><option value="4B">4B 班</option>
+                    <option value="5A">5A 班</option><option value="5B">5B 班</option>
+                    <option value="6A">6A 班</option><option value="6B">6B 班</option>
+                </select>
+                <button type="button" class="btn btn-sm" style="background:#f59e0b; color:white;" onclick="enterDemoStudentMode(document.getElementById('demo-class-select').value)">
+                    <i class="fa-solid fa-mask" style="margin-right: 4px;"></i> 模擬學生視角 (不入庫)
+                </button>
+                <!-- 修改後 -->
+                <button type="button" id="admin-test-mode-btn" class="btn btn-sm" style="background:#64748b; color:white;" onclick="toggleAdminTestMode()">
+                    🧪 Admin 測試模式：關
+                </button>
                 <button type="button" class="btn btn-sm" style="background:#0284c7; color:white;" onclick="exportSystemDatabase()">
                     <i class="fa-solid fa-box-archive" style="color: #ffffff; margin-right: 6px;"></i> 備份匯出全系統資料庫 (.json)
                 </button>
             </div>        </header>
+
+        <div id="admin-test-banner" style="display: none; background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; padding: 10px 16px; border-radius: 8px; margin-top: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span><strong>🧪 Admin 測試模式運行中：</strong>所有新增／編輯／刪除（文章、獎品、學生、加分、審核）均<strong>不會寫入資料庫</strong>。</span>
+            <button type="button" class="btn btn-sm btn-warning" onclick="toggleAdminTestMode()">關閉測試模式</button>
+        </div>
+
+
+        <!-- 普通老師專屬：課堂示範引導面板 -->
+        <div id="teacher-demo-portal" class="card" style="display: none; margin-top: 20px; padding: 28px; border-top: 4px solid #f59e0b; background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);">
+            <h3 style="margin: 0 0 8px 0; color: #b45309;"><i class="fa-solid fa-chalkboard-user" style="margin-right: 8px;"></i> 課堂示範模式：請選擇要模擬的班別</h3>
+            <p style="color: #64748b; margin: 0 0 20px 0; line-height: 1.6;">點擊下方任一班別，即可進入該班別的學生閱讀介面進行課堂投影示範。所有作答與積分均<strong>不會寫入資料庫</strong>。</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px;">
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('1A')">1A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('1B')">1B 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('1C')">1C 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('2A')">2A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('2B')">2B 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('2C')">2C 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('3A')">3A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('3B')">3B 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('3C')">3C 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('4A')">4A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('4B')">4B 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('5A')">5A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('5B')">5B 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('6A')">6A 班</button>
+                <button type="button" class="btn btn-warning" style="padding: 14px 10px; font-size: 1.05em;" onclick="enterDemoStudentMode('6B')">6B 班</button>
+            </div>
+        </div>
+
         <div class="tab-buttons" style="margin-top: 15px;">
             <button class="tab-btn active" onclick="switchTeacherTab('analytics', this)">📊 PIRLS 素養數據診斷</button>
+            <button class="tab-btn" onclick="switchTeacherTab('rewards-admin', this)">📋 兌換審核與退分管理</button>
+            <button class="tab-btn" onclick="switchTeacherTab('bonus-points', this)">➕ 自選/批量加分</button>
             <button class="tab-btn" onclick="switchTeacherTab('create-article', this)">🤖 AI 生成與全題型審核</button>
             <button class="tab-btn" onclick="switchTeacherTab('manage-rewards', this)"><i class="fa-solid fa-gift" style="color: #ef4444; margin-right: 8px;"></i> 獎勵庫存與品項管理</button>
-            <button class="tab-btn" onclick="switchTeacherTab('bonus-points', this)">➕ 自選/批量加分</button>
             <button class="tab-btn" onclick="switchTeacherTab('manage-students', this)">👤 學生名冊管理 (含刪除與鎖定)</button>
-            <button class="tab-btn" onclick="switchTeacherTab('rewards-admin', this)">📋 兌換審核與退分管理</button>
         </div>
 
         <!-- 教師分頁 1: 素養數據分析 -->
@@ -66,7 +112,9 @@
                     <button class="sub-tab-btn active" onclick="switchAnalyticsSubView('by-article', this)"><i class="fa-regular fa-file-lines" style="color: #2563eb; margin-right: 6px;"></i> 1. 篇章與思維層次診斷</button>
                     <button class="sub-tab-btn" onclick="switchAnalyticsSubView('by-student', this)"><i class="fa-solid fa-user-gear" style="color: #0d9488; margin-right: 6px;"></i> 2. 個別學生認知雷達</button>
                     <button class="sub-tab-btn" onclick="switchAnalyticsSubView('by-class', this)"><i class="fa-solid fa-school" style="color: #4f46e5; margin-right: 6px;"></i> 3. 全班參與及能力分佈</button>
+                    <button class="sub-tab-btn" onclick="switchAnalyticsSubView('leaderboard', this)">🏆 4. 榮譽龍虎榜與 9:16 海報</button>
                 </div>
+
                 <!-- ✨ 移動下來的匯出按鈕 -->
                 <button type="button" class="btn btn-sm btn-purple" onclick="exportExcelByCurrentScope()">
                     <i class="fa-solid fa-file-arrow-down" style="color: #ffffff; margin-right: 6px;"></i> 導出當前範疇診斷報表 (CSV)
@@ -129,9 +177,44 @@
                     <label style="cursor:pointer;"><input type="checkbox" id="class-chk-all" onchange="toggleAllClassFilters(this.checked)"> <strong>全選</strong></label>
                     <span id="class-filter-container"></span>
                 </div>
-                <div id="class-analytics-content"></div>
+             <div id="class-analytics-content"></div>
+            </div>
+            <!-- 榮譽龍虎榜與 9:16 海報 -->
+            <div id="subview-leaderboard" class="card" style="display: none;">
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 16px;">
+                    <div>
+                        <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">🏆 榜單範圍：</label>
+                        <select id="leaderboard-scope-select" class="form-control" style="width:auto;" onchange="renderTeacherLeaderboard()">
+                            <option value="school-10">全校 Top 10</option>
+                            <option value="class-5">指定班別 Top 5</option>
+                            <option value="class-10">指定班別 Top 10</option>
+                        </select>
+                    </div>
+                    <div id="leaderboard-class-wrap" style="display: none;">
+                        <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">🏫 選擇班別：</label>
+                        <select id="leaderboard-class-select" class="form-control" style="width:auto;" onchange="renderTeacherLeaderboard()"></select>
+                    </div>
+                    <div style="flex: 1; min-width: 220px;">
+                        <label style="display:block; font-size:0.85em; font-weight:bold; margin-bottom:4px;">✏️ 自訂海報標題：</label>
+                        <input type="text" id="leaderboard-poster-title" class="form-control" value="閱讀地下城 ‧ 勇者榮譽龍虎榜" oninput="renderTeacherLeaderboard()">
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-sm btn-purple" onclick="openLeaderboardFullscreenPreview()">🖥️ 9:16 全螢幕預覽</button>
+                        <button type="button" class="btn btn-sm btn-success" onclick="downloadLeaderboardPosterPNG()">📥 一鍵匯出 9:16 高清 PNG</button>
+                    </div>
+                </div>
+                <div id="teacher-leaderboard-content"></div>
+            </div>
+            <!-- 9:16 全螢幕預覽 Modal -->
+            <div id="leaderboard-fullscreen-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.92); z-index: 10000; justify-content: center; align-items: center; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box;">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="btn btn-sm btn-success" onclick="downloadLeaderboardPosterPNG()">📥 下載 PNG (1080×1920)</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('leaderboard-fullscreen-modal').style.display='none'">✖ 關閉預覽</button>
+                </div>
+                <img id="leaderboard-fullscreen-img" alt="9:16 榮譽龍虎榜預覽" style="max-height: 86vh; max-width: 92vw; aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); object-fit: contain; background: #0f172a;">
             </div>
 <!-- 學生詳細作答診斷視窗 (隱藏預備) -->
+
 <div id="student-detail-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; justify-content: center; align-items: center;">
     <div class="card" style="background: #ffffff; width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
@@ -275,12 +358,15 @@
 
                     <div style="display:flex; align-items:center; gap:6px; flex: 1;">
                         <label for="filter-article-status" style="font-size:0.9em; font-weight:bold; white-space: nowrap;">狀態：</label>
+
                         <select id="filter-article-status" class="form-control" style="width: 100%; padding: 6px 10px;" onchange="renderArticleManagementList()">
                             <option value="ALL">全部狀態</option>
                             <option value="published">🚀 已上架</option>
-                            <option value="scheduled">⏰ 定時上架</option> <!-- ✨ 新增定時篩選 -->
+                            <option value="scheduled">⏰ 定時上架</option>
                             <option value="unpublished">🔒 草稿/下架</option>
+                            <option value="event">🎉 活動限定</option>
                         </select>
+
                     </div>
 
                     <!-- 搜尋框區塊給 flex: 1.5 讓它稍微寬一點點 -->
@@ -416,12 +502,50 @@
                     <label>最後修訂日期：</label>
                     <input type="text" id="new-art-lastmodified" class="form-control" readonly style="background:#e2e8f0; font-weight:bold;">
                 </div>
+                <div style="flex:1; min-width: 180px;">
+                    <label>題目模糊防偷看：</label>
+                    <select id="new-art-blur-mode" class="form-control">
+                        <option value="none">👁️ 不模糊（立即顯示）</option>
+                        <option value="half">⏳ 閱讀時間過半後解鎖</option>
+                        <option value="full">🔒 閱讀時間結束後解鎖</option>
+                    </select>
+                </div>
+                <div style="flex:1; min-width: 220px;">
+                    <label>🔒 前置解鎖篇章 (選填)：</label>
+                    <select id="new-art-unlock-after" class="form-control">
+                        <option value="">-- 無限制 (直接開放) --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 活動限定文章設定 -->
+            <div style="margin-top: 12px; background: #fffbeb; padding: 12px; border-radius: 6px; border: 1px solid #fde68a; display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+                <label style="cursor: pointer; font-weight: bold; color: #b45309; margin: 0;">
+                    <input type="checkbox" id="new-art-is-event"> 🎉 設為活動限定文章
+                </label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span style="font-size: 0.9em; font-weight: bold;">開放難度：</span>
+                    <label style="cursor: pointer; margin: 0;"><input type="checkbox" class="art-avail-diff-chk" value="low" checked> 初階</label>
+                    <label style="cursor: pointer; margin: 0;"><input type="checkbox" class="art-avail-diff-chk" value="medium" checked> 進階</label>
+                    <label style="cursor: pointer; margin: 0;"><input type="checkbox" class="art-avail-diff-chk" value="high" checked> 高階</label>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <label style="font-size: 0.9em; margin: 0;">積分倍率：</label>
+                    <input type="number" id="new-art-score-multiplier" class="form-control" value="1" min="1" max="10" step="0.5" style="width: 75px; padding: 4px 8px;">
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <label style="font-size: 0.9em; margin: 0;">活動額外加分：</label>
+                    <input type="number" id="new-art-event-bonus" class="form-control" value="0" min="0" max="500" style="width: 85px; padding: 4px 8px;">
+                </div>
+            </div>
+
                 <div style="flex:1; display:flex; align-items:center; min-width: 250px;">
                     <label style="cursor: pointer; margin-top: 15px;">
                         <input type="checkbox" id="new-art-allow-retake"> 📢 標記為內容更新，允許已完成學生重做
                     </label>
                 </div>
             </div>
+
 
             <!-- 按鈕區 -->
             <div style="display: flex; gap: 10px; margin-top: 15px;">
@@ -435,19 +559,20 @@
         <div id="editor-container" style="display: none; background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px dashed #cbd5e1; margin-top: 20px;">
             <h4 style="color: #6a1b9a;">🔍 發布前審核編輯區 (文章內文、PIRLS 層次與選項提示)：</h4>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 12px;">
+                <!-- 修改後 -->
                 <div style="background: #f0fdf4; padding: 12px; border-radius: 6px; border: 1px solid #bbf7d0;">
                     <label><strong>🟢 初階文本 (目標 ~150字)：</strong></label>
-                    <textarea id="new-art-content-low" class="form-control" rows="5" required></textarea>
+                    <textarea id="new-art-content-low" class="form-control" rows="5"></textarea>
                     <small>建議閱讀秒數：<input type="number" id="new-art-time-low" value="60" style="width:70px;"> 秒</small>
                 </div>
                 <div style="background: #fefce8; padding: 12px; border-radius: 6px; border: 1px solid #fef08a;">
                     <label><strong>🟡 進階文本 (目標 ~350字)：</strong></label>
-                    <textarea id="new-art-content-med" class="form-control" rows="5" required></textarea>
+                    <textarea id="new-art-content-med" class="form-control" rows="5"></textarea>
                     <small>建議閱讀秒數：<input type="number" id="new-art-time-med" value="180" style="width:70px;"> 秒</small>
                 </div>
                 <div style="background: #fef2f2; padding: 12px; border-radius: 6px; border: 1px solid #fecaca;">
                     <label><strong>🔴 高階文本 (目標 ~600字)：</strong></label>
-                    <textarea id="new-art-content-high" class="form-control" rows="5" required></textarea>
+                    <textarea id="new-art-content-high" class="form-control" rows="5"></textarea>
                     <small>建議閱讀秒數：<input type="number" id="new-art-time-high" value="300" style="width:70px;"> 秒</small>
                 </div>
             </div>
@@ -972,17 +1097,17 @@
 <div id="print-area"></div>
 
 
-<script src="utils.js?v=20261202b"></script>
-<script src="new_auth.js?v=20261202d"></script>
-<script src="firebase-init.js?v=20261201d"></script>
-<script src="student-data.js?v=20261119b"></script>
-<script src="teacher-data.js?v=20261202b"></script>
-<script src="store.js?v=20261119b"></script>
-<script src="teacher-ui-core.js?v=20261202b"></script>
-<script src="teacher-ui-analytics.js?v=20261202b"></script>
-<script src="teacher-ui-article.js?v=20261202b"></script>
-<script src="teacher-ui-rewards.js?v=20261202b"></script>
-<script src="teacher-ui-students.js?v=20261202b"></script>
+<script src="utils.js?v=20261202"></script>
+<script src="new_auth.js?v=20261202"></script>
+<script src="firebase-init.js?v=20261202"></script>
+<script src="student-data.js?v=20261204"></script>
+<script src="teacher-data.js?v=20261204"></script>
+<script src="store.js?v=20261119"></script>
+<script src="teacher-ui-core.js?v=20261204"></script>
+<script src="teacher-ui-analytics.js?v=20261207"></script>
+<script src="teacher-ui-article.js?v=20261204"></script>
+<script src="teacher-ui-rewards.js?v=20261204"></script>
+<script src="teacher-ui-students.js?v=20261204"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
     // 1. 安全守衛：確認是否登入以及是否為老師
@@ -1016,13 +1141,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
     // ▼▼▼ 以下完全保留您原本的 V12.0/V23.0 邏輯 ▼▼▼
+// 修改後
     document.getElementById('main-teacher-system').style.display = 'block';
-    document.getElementById('teacher-info-text').innerText = `管理員：${currentUser.name} (${currentUser.username})`;
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    document.getElementById('teacher-info-text').innerText = `${isAdmin ? '管理員' : '教師'}：${currentUser.name} (${currentUser.username})`;
 
-// 直接啟動教師端即時同步作為單一資料來源（不再多做一次 .get()）
-    if (typeof startTeacherRealtimeSync === 'function') {
+    if (!isAdmin) {
+        const adminActions = document.getElementById('admin-header-actions');
+        const tabBtns = document.querySelector('#main-teacher-system .tab-buttons');
+        const analyticsDiv = document.getElementById('teacher-analytics');
+        const demoPortal = document.getElementById('teacher-demo-portal');
+        if (adminActions) adminActions.style.display = 'none';
+        if (tabBtns) tabBtns.style.display = 'none';
+        if (analyticsDiv) analyticsDiv.style.display = 'none';
+        if (demoPortal) demoPortal.style.display = 'block';
+    } else if (typeof startTeacherRealtimeSync === 'function') {
         startTeacherRealtimeSync();
     }
+
 });
 
 </script>

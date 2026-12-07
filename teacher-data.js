@@ -1,11 +1,16 @@
 // teacher-data.js
 // 專責處理教師端的 Firebase 資料庫讀寫邏輯 (Pure Data Layer)
 
+function _isAdminSandbox() {
+    return typeof window.isAdminTestMode === 'function' && window.isAdminTestMode();
+}
+
 // ==========================================
 // 1. 學生管理 API
 // ==========================================
 
 async function dbDeleteStudent(username) {
+    if (_isAdminSandbox()) return true;
     const batch = db.batch();
     batch.delete(db.collection("users").doc(username));
     batch.delete(db.collection("user_secrets").doc(username));
@@ -13,6 +18,7 @@ async function dbDeleteStudent(username) {
 }
 
 async function dbBatchDeleteStudents(usernamesToDelete) {
+if (_isAdminSandbox()) return true;
     const CHUNK_SIZE = 200;
     for (let i = 0; i < usernamesToDelete.length; i += CHUNK_SIZE) {
         const chunk = usernamesToDelete.slice(i, i + CHUNK_SIZE);
@@ -26,10 +32,12 @@ async function dbBatchDeleteStudents(usernamesToDelete) {
 }
 
 async function dbToggleStudentLock(username, lockState) {
+if (_isAdminSandbox()) return true;
     return await db.collection("users").doc(username).update({ isLocked: lockState });
 }
 
 async function dbBatchSetStudentLock(usernamesToUpdate, lockState) {
+if (_isAdminSandbox()) return true;
     const CHUNK_SIZE = 400;
     for (let i = 0; i < usernamesToUpdate.length; i += CHUNK_SIZE) {
         const chunk = usernamesToUpdate.slice(i, i + CHUNK_SIZE);
@@ -45,15 +53,43 @@ async function dbBatchSetStudentLock(usernamesToUpdate, lockState) {
 // 2. 篇章管理 API
 // ==========================================
 
+// 修改後
 async function dbDeleteArticle(key) {
+    if (_isAdminSandbox()) {
+        if (typeof window.getSandboxPatch === 'function' && typeof window.saveSandboxPatch === 'function') {
+            var patch = window.getSandboxPatch();
+            delete patch.articles[key];
+            if (patch.deletedArticles.indexOf(key) === -1) patch.deletedArticles.push(key);
+            window.saveSandboxPatch(patch);
+        }
+        return true;
+    }
     return await db.collection("articles").doc(key).delete();
 }
 
 async function dbUpdateArticleStatus(key, newStatus) {
+    if (_isAdminSandbox()) {
+        if (typeof window.getSandboxPatch === 'function' && typeof window.saveSandboxPatch === 'function') {
+            var patch = window.getSandboxPatch();
+            var baseArt = patch.articles[key] || (typeof articlesCache !== 'undefined' && articlesCache[key] ? articlesCache[key] : {});
+            patch.articles[key] = Object.assign({}, baseArt, { status: newStatus });
+            window.saveSandboxPatch(patch);
+        }
+        return true;
+    }
     return await db.collection("articles").doc(key).update({ status: newStatus });
 }
 
 async function dbSaveArticle(key, articleData) {
+    if (_isAdminSandbox()) {
+        if (typeof window.getSandboxPatch === 'function' && typeof window.saveSandboxPatch === 'function') {
+            var patch = window.getSandboxPatch();
+            patch.articles[key] = articleData;
+            patch.deletedArticles = patch.deletedArticles.filter(function(k) { return k !== key; });
+            window.saveSandboxPatch(patch);
+        }
+        return true;
+    }
     return await db.collection("articles").doc(key).set(articleData);
 }
 
@@ -63,6 +99,7 @@ async function dbSaveArticle(key, articleData) {
 
 // 產生一個全新的篇章 Document ID
 function dbGetNewArticleKey() {
+if (_isAdminSandbox()) return 'test_art_' + Date.now();
     return db.collection("articles").doc().id;
 }
 
@@ -72,6 +109,10 @@ function dbGetNewArticleKey() {
 
 // 1. 單筆儲存/更新學生 (密碼獨立寫入 user_secrets，公開 users 集合不存 password)
 async function dbSaveStudent(username, studentData, editingUsername = null) {
+if (_isAdminSandbox()) {
+        const { password, ...publicData } = studentData || {};
+        return { action: editingUsername ? 'updated' : 'created', data: { totalPoints: 0, currentPoints: 0, isLocked: false, ...publicData } };
+    }
     const userRef = db.collection("users").doc(username);
     const secretRef = db.collection("user_secrets").doc(username);
     const { password, ...publicStudentData } = studentData;
@@ -152,6 +193,9 @@ async function dbSaveStudent(username, studentData, editingUsername = null) {
 
 // 2. 批量儲存/更新學生 (支援文字與 Excel 匯入，自動分片並將密碼隔離至 user_secrets)
 async function dbBatchSaveStudents(studentsPayload) {
+if (_isAdminSandbox()) {
+        return (studentsPayload || []).map(item => ({ action: item.isExisting ? 'updated' : 'created', data: item.data, username: item.username }));
+    }
     const results = [];
     const CHUNK_SIZE = 200; // 每批最多 200 位學生（400 筆寫入），避免超過 Firestore 500 筆上限
 
@@ -223,6 +267,7 @@ async function dbMigrateAllPasswordsToSecrets() {
 
 // 批量寫入紙本成績並發放積分 (自動偵測舊紀錄進行重做扣抵與標記，防雙重給分)
 async function dbBatchSavePaperRecords(recordsPayload) {
+if (_isAdminSandbox()) return (recordsPayload || []).map((_, idx) => 'test_paper_' + Date.now() + '_' + idx);
     if (!Array.isArray(recordsPayload) || recordsPayload.length === 0) return [];
     const CHUNK_SIZE = 80; // 每批最多 80 筆，預留讀取舊紀錄與寫入的額度
     const allGeneratedIds = [];
@@ -366,6 +411,7 @@ async function dbGetPendingRedemptionsByUsers(usernames) {
 
 // 刪除作答紀錄並扣回積分（若刪除的是重做紀錄，自動恢復前一次有效作答紀錄並回補該次分數）
 async function dbDeleteSubmission(docId, username, pointsToDeduct) {
+if (_isAdminSandbox()) return { newTotal: 0, newCurrent: 0, reactivatedSubmissionId: null, restoredScore: 0, netDelta: 0 };
     const subRef = db.collection("submissions").doc(docId);
     const preSubSnap = await subRef.get();
     if (!preSubSnap.exists) {
@@ -485,6 +531,7 @@ async function dbDeleteSubmission(docId, username, pointsToDeduct) {
 
 // 批量套用篇章設定
 async function dbBatchApplyArticleSettings(selectedKeys, updatesPayload) {
+if (_isAdminSandbox()) return true;
     const CHUNK_SIZE = 400;
     for (let i = 0; i < selectedKeys.length; i += CHUNK_SIZE) {
         const chunk = selectedKeys.slice(i, i + CHUNK_SIZE);
@@ -500,6 +547,7 @@ async function dbBatchApplyArticleSettings(selectedKeys, updatesPayload) {
 
 // 批量寫入自選加分與作答紀錄 (含安全分片 + Transaction 內防 TOCTOU 檢查)
 async function dbBatchAddBonusPoints(usersToUpdate, pts, reason, timeStr, academicYear) {
+    if (_isAdminSandbox()) return [];
     const numericPts = Number(pts) || 0;
     if (!Array.isArray(usersToUpdate) || usersToUpdate.length === 0 || numericPts === 0) {
         return [];
@@ -586,6 +634,7 @@ async function dbBatchAddBonusPoints(usersToUpdate, pts, reason, timeStr, academ
 
 // 單筆核發獎品（同步遞減 pendingRedemptionCount）
 async function dbFulfillSingleRedemption(safeId, nowTime) {
+if (_isAdminSandbox()) return true;
     const redRef = db.collection("redemptions").doc(safeId);
     await db.runTransaction(async (transaction) => {
         const doc = await transaction.get(redRef);
@@ -612,6 +661,7 @@ async function dbFulfillSingleRedemption(safeId, nowTime) {
 // 單筆拒絕並退回積分
 // 單筆拒絕並退回積分（已修復漏寫 return，並同步遞減 pendingRedemptionCount）
 async function dbRejectSingleRedemption(safeId, username, costValue, nowTime) {
+if (_isAdminSandbox()) return { username, refundPoints: Number(costValue) || 0, rewardId: null, releasedStock: false };
     const redRef = db.collection("redemptions").doc(safeId);
 
     return await db.runTransaction(async (transaction) => {
@@ -659,6 +709,7 @@ async function dbRejectSingleRedemption(safeId, username, costValue, nowTime) {
 
 // 批量核發獎品（含安全分片與同步遞減 pendingRedemptionCount）
 async function dbBatchFulfillRedemptions(selectedIds, nowTime) {
+if (_isAdminSandbox()) return true;
     const CHUNK_SIZE = 150;
     for (let i = 0; i < selectedIds.length; i += CHUNK_SIZE) {
         const chunkIds = selectedIds.slice(i, i + CHUNK_SIZE);
@@ -702,6 +753,7 @@ async function dbBatchFulfillRedemptions(selectedIds, nowTime) {
 
 // 批量拒絕並退回積分（已修復漏寫 return、加入分片與同步遞減 pendingRedemptionCount）
 async function dbBatchRejectRedemptions(itemsToReject, nowTime) {
+if (_isAdminSandbox()) return { processedIds: (itemsToReject || []).map(i => i.id), userRefundTotals: {}, rewardReleaseTotals: {} };
     const CHUNK_SIZE = 100;
     const allProcessedIds = [];
     const allUserRefundTotals = {};
@@ -809,6 +861,7 @@ async function dbBatchRejectRedemptions(itemsToReject, nowTime) {
 
 // 儲存或更新獎品
 async function dbSaveRewardItem(rewardData, editingId) {
+if (_isAdminSandbox()) return editingId || ('test_reward_' + Date.now());
     if (editingId) {
         await db.collection("store_items").doc(editingId).update(rewardData);
         return editingId;
@@ -829,6 +882,7 @@ async function dbSaveRewardItem(rewardData, editingId) {
  * @param {string} rewardId - 要刪除的獎品 ID
  */
 async function dbDeleteRewardItem(rewardId) {
+if (_isAdminSandbox()) return true;
     try {
         await db.collection('store_items').doc(rewardId).delete();
         console.log(`Successfully deleted reward item: ${rewardId}`);

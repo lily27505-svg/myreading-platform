@@ -33,10 +33,17 @@ function mergeSubmissionsCaches() {
     const mergedMap = new Map();
     historicalSubmissionsCache.forEach(s => { if (s && s.id) mergedMap.set(s.id, s); });
     realtimeSubmissionsCache.forEach(s => { if (s && s.id) mergedMap.set(s.id, s); });
+    if (typeof window.isAdminTestMode === 'function' && window.isAdminTestMode() && typeof window.getSandboxPatch === 'function') {
+        var patch = window.getSandboxPatch();
+        patch.submissions.forEach(function(s) {
+            if (s && s.id) mergedMap.set(s.id, s);
+        });
+    }
     studentSubmissionsCache = Array.from(mergedMap.values())
         .sort((a, b) => window.parseTimestampMs(b.submittedAt) - window.parseTimestampMs(a.submittedAt));
     submissionsCache = studentSubmissionsCache;
 }
+
 
 async function ensureHistoricalSubmissionsLoaded() {
     if (hasLoadedHistoricalSubmissions) return;
@@ -499,6 +506,12 @@ const isTeacherArticlePublished = (art, nowMs = Date.now()) => {
     // 5. 監聽篇章庫 (articles)
     const unsubArticles = db.collection('articles').onSnapshot(snap => {
         articlesCache = Object.fromEntries(snap.docs.map(doc => [doc.id, doc.data()]));
+        if (typeof window.isAdminTestMode === 'function' && window.isAdminTestMode() && typeof window.getSandboxPatch === 'function') {
+            var patch = window.getSandboxPatch();
+            patch.deletedArticles.forEach(function(k) { delete articlesCache[k]; });
+            Object.keys(patch.articles).forEach(function(k) { articlesCache[k] = patch.articles[k]; });
+        }
+
         lastTeacherPublishedSignature = getTeacherPublishedSignature();
 
         if (!hasInitialRendered) {
@@ -556,3 +569,55 @@ const isTeacherArticlePublished = (art, nowMs = Date.now()) => {
         unsubSubs, unsubRedemptions, unsubRewards, unsubUsers, unsubArticles, unsubTeacherScheduledTimer
     );
 }
+
+
+window.enterDemoStudentMode = function(targetClass) {
+    var chosenClass = (targetClass && String(targetClass).trim()) ? String(targetClass).trim().toUpperCase() : '1A';
+    var demoProfile = {
+        username: 'demo_' + chosenClass.toLowerCase(),
+        name: '示範學生 (' + chosenClass + ')',
+        class: chosenClass,
+        seat: '00',
+        role: 'student',
+        totalPoints: 100,
+        currentPoints: 100
+    };
+    if (window.safeStorage) {
+        window.safeStorage.setItem('isDemoMode', 'true', true);
+        window.safeStorage.setItem('isTestMode', 'true', true);
+        window.safeStorage.setItem('demoStudentProfile', JSON.stringify(demoProfile), true);
+    }
+    window.location.href = 'student.html';
+};
+
+// 修改後（於檔案最底部追加）
+window.syncAdminTestModeUI = function() {
+    var isTest = typeof window.isAdminTestMode === 'function' && window.isAdminTestMode();
+    var btn = document.getElementById('admin-test-mode-btn');
+    var banner = document.getElementById('admin-test-banner');
+    if (btn) {
+        btn.innerHTML = isTest ? '🧪 Admin 測試模式：開 (不入庫)' : '🧪 Admin 測試模式：關';
+        btn.style.background = isTest ? '#d97706' : '#64748b';
+    }
+    if (banner) {
+        banner.style.display = isTest ? 'flex' : 'none';
+    }
+};
+
+
+window.toggleAdminTestMode = function() {
+    if (!window.safeStorage) return;
+    var nextState = !(typeof window.isAdminTestMode === 'function' && window.isAdminTestMode());
+    window.safeStorage.setItem('isAdminTestMode', String(nextState), true);
+    if (!nextState && typeof window.clearSandboxPatch === 'function') {
+        window.clearSandboxPatch();
+        window.location.reload();
+        return;
+    }
+    window.syncAdminTestModeUI();
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof window.syncAdminTestModeUI === 'function') window.syncAdminTestModeUI();
+});
+

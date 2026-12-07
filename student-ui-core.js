@@ -49,6 +49,7 @@ function switchStudentTab(tab, element) {
             break;
         case 'badges':
             if (typeof renderStudentBadges === 'function') renderStudentBadges();
+            if (typeof renderStudentLeaderboard === 'function') renderStudentLeaderboard();
             break;
     }
 }
@@ -361,3 +362,30 @@ const isArticleCurrentlyPublished = (art, nowMs = Date.now()) => {
     window.studentRealtimeUnsubscribers.push(unsubUser, unsubStore, unsubRedemptions, unsubArticles, unsubSubs, unsubScheduledTimer);
     console.log("📡 學生端即時同步已啟動！");
 }
+
+function applyStudentTheme(theme) {
+    const isLight = theme === 'light';
+    document.body.classList.toggle('student-light', isLight);
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+        btn.innerHTML = isLight ? '<i class="fa-solid fa-moon" style="margin-right: 6px;"></i> 暗黑世界' : '<i class="fa-solid fa-sun" style="margin-right: 6px;"></i> 光明世界';
+    }
+}
+
+function toggleStudentTheme() {
+    const isCurrentlyLight = document.body.classList.contains('student-light');
+    const nextTheme = isCurrentlyLight ? 'dark' : 'light';
+    if (window.safeStorage && typeof window.safeStorage.setItem === 'function') {
+        window.safeStorage.setItem('studentTheme', nextTheme);
+    } else {
+        localStorage.setItem('studentTheme', nextTheme);
+    }
+    applyStudentTheme(nextTheme);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = (window.safeStorage && typeof window.safeStorage.getItem === 'function')
+        ? window.safeStorage.getItem('studentTheme')
+        : localStorage.getItem('studentTheme');
+    applyStudentTheme(savedTheme === 'light' ? 'light' : 'dark');
+});

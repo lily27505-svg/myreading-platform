@@ -1327,4 +1327,553 @@ body.student-mode #font-controls .btn-secondary:hover {
         color: #e2e8f0 !important;
     }
 
+/* =========================================================
+   🌗 學生端雙主題變數與對比度修復 (預設 Dark Mode)
+   ========================================================= */
+body.student-mode {
+    --stu-bg: linear-gradient(135deg, #1a1712 0%, #2b261e 50%, #15130f 100%);
+    --stu-surface: rgba(53, 48, 38, 0.85);
+    --stu-surface-solid: #353026;
+    --stu-surface-elevated: #423c30;
+    --stu-text: #f7eddf;
+    --stu-text-muted: #d1c7b7;
+    --stu-border: #5c5344;
+    --stu-option-bg: #5c5344;
+    --stu-option-hover: #736856;
+    --stu-option-selected: #736856;
+    --stu-option-selected-border: #d1c7b7;
+    background: var(--stu-bg) !important;
+    color: var(--stu-text) !important;
+}
+
+/* 學生端 Light Mode (護眼暖紙張高對比色系) */
+body.student-mode.student-light {
+    --stu-bg: #f4f1ea;
+    --stu-surface: #ffffff;
+    --stu-surface-solid: #ffffff;
+    --stu-surface-elevated: #fcfaf5;
+    --stu-text: #1e293b;
+    --stu-text-muted: #475569;
+    --stu-border: #cbd5e1;
+    --stu-option-bg: #f1f5f9;
+    --stu-option-hover: #e2e8f0;
+    --stu-option-selected: #dbeafe;
+    --stu-option-selected-border: #2563eb;
+}
+
+/* 1. 修復原版 Dark Mode 內聯樣式對比度 Bug */
+body.student-mode #streak-upgrade-banner h3,
+body.student-mode #streak-upgrade-banner #streak-upgrade-text {
+    color: #78350f !important; /* 淺黃底強制配深啡字 */
+}
+body.student-mode #all-completed-banner h3,
+body.student-mode #all-completed-banner p {
+    color: #ecfdf5 !important; /* 深色卡片底強制配淺綠白字 */
+}
+body.student-mode #history-detail-body {
+    background: var(--stu-surface-elevated) !important;
+    color: var(--stu-text) !important;
+    border-color: var(--stu-border) !important;
+}
+body.student-mode #streak-success-modal .card {
+    background: var(--stu-surface-solid) !important;
+}
+body.student-mode #streak-success-modal h2 {
+    color: #f59e0b !important;
+}
+body.student-mode #streak-success-modal #streak-modal-text {
+    color: var(--stu-text) !important;
+}
+
+/* 2. 統一選項與按鈕穩定性 (移除 hover 位移，確保 >=44x44px 觸控) */
+body.student-mode .option-label {
+    min-height: 44px;
+    background: var(--stu-option-bg) !important;
+    color: var(--stu-text) !important;
+    border: 2px solid transparent !important;
+}
+body.student-mode .option-label:hover {
+    transform: none !important;
+    background: var(--stu-option-hover) !important;
+    color: var(--stu-text) !important;
+    border-color: var(--stu-border) !important;
+}
+body.student-mode .option-label.selected-option,
+body.student-mode .option-label.active {
+    background: var(--stu-option-selected) !important;
+    border-color: var(--stu-option-selected-border) !important;
+    color: var(--stu-text) !important;
+}
+body.student-mode .option-label.selected-option * {
+    color: var(--stu-text) !important;
+}
+body.student-mode #theme-toggle-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+/* 3. Light Mode 全面覆寫 */
+body.student-mode.student-light .card,
+body.student-mode.student-light #tab-store,
+body.student-mode.student-light header {
+    background: var(--stu-surface) !important;
+    border-color: var(--stu-border) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+    color: var(--stu-text) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.student-mode.student-light h1,
+body.student-mode.student-light h2,
+body.student-mode.student-light h3,
+body.student-mode.student-light h4,
+body.student-mode.student-light h5,
+body.student-mode.student-light label,
+body.student-mode.student-light strong,
+body.student-mode.student-light #article-title,
+body.student-mode.student-light #quiz-title,
+body.student-mode.student-light #article-body,
+body.student-mode.student-light .quiz-item-box p {
+    color: var(--stu-text) !important;
+}
+body.student-mode.student-light #article-card,
+body.student-mode.student-light #quiz-card,
+body.student-mode.student-light .quiz-item-box,
+body.student-mode.student-light .reading-bar {
+    background: var(--stu-surface-elevated) !important;
+    border-color: var(--stu-border) !important;
+    color: var(--stu-text) !important;
+}
+body.student-mode.student-light #timer-text,
+body.student-mode.student-light #pace-hint,
+body.student-mode.student-light #quiz-card small,
+body.student-mode.student-light #current-word-count {
+    color: var(--stu-text-muted) !important;
+    background: transparent !important;
+}
+body.student-mode.student-light .tab-btn {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+}
+body.student-mode.student-light .tab-btn.active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #1d4ed8 !important;
+}
+body.student-mode.student-light .article-box,
+body.student-mode.student-light .store-item,
+body.student-mode.student-light .diff-btn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: var(--stu-text) !important;
+}
+body.student-mode.student-light .article-box-title,
+body.student-mode.student-light .store-item h3,
+body.student-mode.student-light .store-item h4,
+body.student-mode.student-light .store-item p,
+body.student-mode.student-light .store-item span,
+body.student-mode.student-light .diff-btn strong,
+body.student-mode.student-light .diff-btn small {
+    color: var(--stu-text) !important;
+}
+body.student-mode.student-light .zone-class .zone-title { color: #b45309 !important; text-shadow: none !important; }
+body.student-mode.student-light .zone-grade .zone-title { color: #be185d !important; text-shadow: none !important; }
+body.student-mode.student-light .zone-other .zone-title { color: #0369a1 !important; text-shadow: none !important; }
+body.student-mode.student-light table.data-table th,
+body.student-mode.student-light table.student-history-table th {
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+}
+body.student-mode.student-light table.data-table td,
+body.student-mode.student-light table.student-history-table td {
+    color: #334155 !important;
+    border-bottom-color: #e2e8f0 !important;
+}
+body.student-mode.student-light .form-control,
+body.student-mode.student-light select,
+body.student-mode.student-light input[type="text"],
+body.student-mode.student-light .filter-panel {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+}
+body.student-mode.student-light #all-completed-banner h3,
+body.student-mode.student-light #all-completed-banner p {
+    color: #065f46 !important;
+}
+
+/* =========================================================
+   🛠️ 學生端 Light Mode 殘留暗黑修復 + 邊距與按鈕統一
+   ========================================================= */
+
+
+/* 2. 統一登出與主題切換按鈕大小（>=44px 觸控友善） */
+body.student-mode header .btn-sm,
+body.student-mode #theme-toggle-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.9em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 3. 修復 Light Mode 下殘留的深色元件 */
+body.student-mode.student-light .btn-secondary {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.student-mode.student-light .btn-secondary:hover {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+body.student-mode.student-light #quiz-placeholder {
+    background: #ffffff !important;
+    border: 2px dashed #cbd5e1 !important;
+    color: #475569 !important;
+}
+
+/* 修復表格本體深色底 */
+body.student-mode.student-light table.data-table,
+body.student-mode.student-light table.student-history-table {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+/* 修復獎品篩選列下拉選單深色底 (提高選擇器權重) */
+body.student-mode.student-light #tab-store .filter-panel select,
+body.student-mode.student-light #tab-store .filter-panel input,
+body.student-mode.student-light #tab-store .filter-panel .filter-ctrl {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.student-mode.student-light #tab-store .filter-panel option {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+}
+
+/* 修復榮譽徽章館未解鎖卡片文字對比度 */
+body.student-mode.student-light .badge-card.locked {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    opacity: 0.85 !important;
+}
+body.student-mode.student-light .badge-card.locked div {
+    color: #475569 !important;
+}
+body.student-mode.student-light .badge-card.earned div {
+    color: #1e293b !important;
+}
+
+/* =========================================================
+   🧹 學生端雙主題：殘留樣式徹底清理 & 邊距加強
+   ========================================================= */
+
+/* 1. 加強整體與內部卡片（Header、禮物區）左右留白 */
+body.student-mode #main-student-system {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 28px 40px 28px !important;
+    box-sizing: border-box !important;
+}
+body.student-mode header,
+body.student-mode #tab-store {
+    padding: 20px 24px !important;
+    box-sizing: border-box !important;
+}
+
+/* 2. 修復 Dark Mode 下「思維層次答題狀況」所有層級白底白字問題 */
+body.student-mode #history-detail-questions,
+body.student-mode #history-detail-questions * {
+    color: #1e293b !important;
+}
+
+/* 3. 修復 Light Mode 已解鎖徽章的深紫漸層 */
+body.student-mode.student-light .badge-card.earned {
+    background: linear-gradient(145deg, #fffbeb 0%, #ffffff 100%) !important;
+    border-color: #fde047 !important;
+    box-shadow: 0 10px 15px -3px rgba(250, 204, 21, 0.2) !important;
+}
+
+/* 4. 修復 Light Mode 禁用按鈕 (.btn:disabled) 變深啡色 */
+body.student-mode.student-light .btn:disabled {
+    background: #e2e8f0 !important;
+    color: #64748b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+/* 5. 修復 Light Mode 字體縮放控制器 (#font-controls) */
+body.student-mode.student-light .font-control-group {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.student-mode.student-light .font-control-group span,
+body.student-mode.student-light .font-control-group label {
+    color: #334155 !important;
+}
+body.student-mode.student-light #font-controls .btn-secondary {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+/* 6. 修復 Light Mode 難度預覽框 (#difficulty-preview-box) */
+body.student-mode.student-light #difficulty-preview-box {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+}
+body.student-mode.student-light #difficulty-preview-box h5,
+body.student-mode.student-light #preview-title {
+    color: #1e40af !important;
+}
+body.student-mode.student-light #difficulty-preview-box div,
+body.student-mode.student-light #preview-content {
+    color: #334155 !important;
+}
+
+/* 7. 修復 Light Mode 表格 Hover 變深啡色 */
+body.student-mode.student-light table.data-table tbody tr:hover td,
+body.student-mode.student-light table.student-history-table tbody tr:hover td,
+body.student-mode.student-light .data-table tbody tr:hover td {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+body.student-mode.student-light table.data-table tbody tr:hover td *,
+body.student-mode.student-light table.student-history-table tbody tr:hover td *,
+body.student-mode.student-light .data-table tbody tr:hover td * {
+    color: #0f172a !important;
+}
+
+/* 拉開篇章選擇提示文字與下方區域的距離 */
+body.student-mode #article-selection-card > label {
+    display: block;
+    margin-bottom: 16px;
+}
+
+
+/* =========================================================
+   👁️ 雙模式殘留圖示與文字對比度終極修復
+   ========================================================= */
+
+/* 1. Light Mode 作用中分頁的圖示強制變白 (解決藍底藍圖示) */
+body.student-mode.student-light .tab-btn.active i {
+    color: #ffffff !important;
+}
+
+/* 2. Dark Mode 結算/補答橫幅內的 <strong> 強制深色字 (解決淺底白字) */
+body.student-mode #quiz-result strong {
+    color: inherit !important;
+}
+
+/* 3. Dark Mode 灰色說明文字調亮 (提升深啡底可讀性) */
+body.student-mode #diff-card span,
+body.student-mode #tab-store > div:first-child span {
+    color: #d1c7b7 !important;
+}
+body.student-mode.student-light #diff-card span,
+body.student-mode.student-light #tab-store > div:first-child span {
+    color: #475569 !important;
+}
+
+/* 4. 積點徽章內的圖示統一改為高對比純白色 */
+body.student-mode .points-badge i,
+body.student-mode .points-badge-total i {
+    color: #ffffff !important;
+}
+
+/* 5. 修復徽章館副標文字在 Dark Mode 下過暗的問題 */
+body.student-mode #tab-badges > p {
+    color: #d1c7b7 !important;
+}
+body.student-mode.student-light #tab-badges > p {
+    color: #475569 !important;
+}
+
+/* 修改後（於 style.css 最底部追加） */
+.quiz-blurred {
+    -webkit-filter: blur(6px);
+    filter: blur(6px);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: filter 0.3s ease;
+}
+
+.quiz-blur-notice {
+    display: none;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.92em;
+    font-weight: 600;
+}
+
+/* 修改後（於 style.css 最底部追加） */
+.article-box-locked {
+    opacity: 0.65 !important;
+    border-style: dashed !important;
+}
+
+.cat-event {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+    color: #b45309 !important;
+    border: 1px solid rgba(245, 158, 11, 0.4) !important;
+}
+
+/* 修改後（於 style.css 最底部追加） */
+.zone-event {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border-color: #f59e0b;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.15);
+}
+.zone-event .zone-title {
+    color: #b45309;
+}
+body.student-mode .zone-event {
+    background: rgba(245, 158, 11, 0.16) !important;
+    border: 2px solid rgba(245, 158, 11, 0.7) !important;
+    box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.18), 0 0 16px rgba(245, 158, 11, 0.25) !important;
+}
+body.student-mode .zone-event .zone-title {
+    color: #fcd34d !important;
+    border-bottom: 2px solid rgba(245, 158, 11, 0.5) !important;
+}
+body.student-mode.student-light .zone-event .zone-title {
+    color: #b45309 !important;
+    text-shadow: none !important;
+}
+
+/* 修改後（於 style.css 最底部追加） */
+.event-zone-subtitle {
+    margin: -6px 0 14px 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #92400e;
+    font-size: 0.98em;
+    font-weight: 700;
+    line-height: 1.5;
+}
+body.student-mode .event-zone-subtitle {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fde68a;
+}
+body.student-mode.student-light .event-zone-subtitle {
+    background: rgba(245, 158, 11, 0.14);
+    color: #92400e;
+}
+
+.event-reward-banner {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    font-size: 0.95em;
+    font-weight: 700;
+    width: 100%;
+    text-align: left;
+    box-sizing: border-box;
+}
+body.student-mode .event-reward-banner {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fef08a;
+}
+body.student-mode.student-light .event-reward-banner {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+}
+
+.diff-btn.diff-hidden {
+    display: none !important;
+}
+
+/* =========================================================
+   🏆 勇者勳章殿堂 + 右側累積金幣排行榜雙欄佈局
+========================================================= */
+.badges-leaderboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 28%, 350px);
+    gap: 20px;
+    align-items: start;
+}
+
+.leaderboard-side-col {
+    position: sticky;
+    top: 20px;
+    margin-bottom: 0 !important;
+}
+.leaderboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.leaderboard-scope-tabs {
+    display: flex;
+    gap: 6px;
+}
+.leaderboard-my-rank {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 0.95em;
+}
+.leaderboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 540px;
+    overflow-y: auto;
+}
+.leaderboard-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(172, 155, 127, 0.25);
+}
+.leaderboard-row.is-me {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.18) !important;
+}
+.lb-rank { font-weight: 800; min-width: 36px; font-size: 1.05em; }
+.lb-info { flex: 1; display: flex; flex-direction: column; }
+.lb-info small { font-size: 0.8em; opacity: 0.78; }
+.lb-pts { font-weight: 700; white-space: nowrap; }
+
+body.student-mode.student-light .leaderboard-row {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #1e293b;
+}
+body.student-mode.student-light .leaderboard-my-rank {
+    background: #fffbeb;
+    color: #92400e;
+}
+@media (max-width: 960px) {
+    .badges-leaderboard-layout {
+        grid-template-columns: 1fr;
+    }
+    .leaderboard-side-col {
+        position: static;
+    }
+}
 

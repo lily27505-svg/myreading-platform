@@ -13,8 +13,36 @@
 /**
  * 交易式寫入測驗結算結果（防止覆蓋老師加分/退分，並防止雙開分頁重複提交）
  */
+
 async function dbBatchSubmitQuiz(studentUsername, newSubmissionData, oldSubmissionId, earnedPoints, oldScoreToDeduct = 0) {
+    if (typeof window.isSandboxMode === 'function' && window.isSandboxMode()) {
+        const currentTotal = (typeof currentUser !== 'undefined' && currentUser && currentUser.totalPoints !== undefined && currentUser.totalPoints !== null) ? currentUser.totalPoints : 0;
+        const currentPts = (typeof currentUser !== 'undefined' && currentUser && currentUser.currentPoints !== undefined && currentUser.currentPoints !== null) ? currentUser.currentPoints : 0;
+        const netDelta = (Number(earnedPoints) || 0) - (Number(oldScoreToDeduct) || 0);
+        const enrichedSubmissionData = {
+            ...newSubmissionData,
+            initialOptionsPicked: (Array.isArray(newSubmissionData.initialOptionsPicked) && newSubmissionData.initialOptionsPicked.length > 0)
+                ? [...newSubmissionData.initialOptionsPicked]
+                : (Array.isArray(newSubmissionData.optionsPicked) ? [...newSubmissionData.optionsPicked] : []),
+            isFirstAttempt: !oldSubmissionId,
+            attemptNumber: oldSubmissionId ? 2 : 1
+        };
+        const sandboxSubId = 'sandbox_sub_' + Date.now();
+        if (typeof window.getSandboxPatch === 'function' && typeof window.saveSandboxPatch === 'function') {
+            const patch = window.getSandboxPatch();
+            patch.submissions.unshift({ id: sandboxSubId, ...enrichedSubmissionData });
+            window.saveSandboxPatch(patch);
+        }
+        return {
+            submissionId: sandboxSubId,
+            newTotalPoints: Math.max(0, currentTotal + netDelta),
+            newCurrentPoints: Math.max(0, currentPts + netDelta),
+            enrichedSubmission: enrichedSubmissionData
+        };
+
+    }
     const userRef = db.collection("users").doc(studentUsername);
+
     const articleRef = db.collection("articles").doc(newSubmissionData.articleKey);
     const oldSubmissionRef = oldSubmissionId ? db.collection("submissions").doc(oldSubmissionId) : null;
     const newSubmissionRef = oldSubmissionRef
@@ -115,8 +143,23 @@ async function dbBatchSubmitQuiz(studentUsername, newSubmissionData, oldSubmissi
 /**
  * 交易式獎品兌換（伺服器端即時檢查庫存、狀態與最新積分，徹底防超賣）
  */
+
 async function dbBatchRedeemReward(studentUsername, newRedemptionData, fallbackCost) {
+    if (typeof window.isSandboxMode === 'function' && window.isSandboxMode()) {
+        const currentPts = (typeof currentUser !== 'undefined' && currentUser && currentUser.currentPoints !== undefined && currentUser.currentPoints !== null) ? currentUser.currentPoints : 0;
+        const actualCost = Number(fallbackCost) || 0;
+        if (currentPts < actualCost) {
+            throw new Error(`可用積分不足！模擬帳號目前積分為 ${currentPts} 分，需要 ${actualCost} 分。`);
+        }
+        newRedemptionData.costNum = actualCost;
+        return {
+            redemptionId: 'sandbox_redemp_' + Date.now(),
+            newCurrentPoints: currentPts - actualCost,
+            actualCost: actualCost
+        };
+    }
     const userRef = db.collection("users").doc(studentUsername);
+
     const rewardRef = db.collection("store_items").doc(newRedemptionData.rewardId);
     const redemptionRef = db.collection("redemptions").doc();
 
@@ -242,5 +285,12 @@ window.dbBatchSubmitQuiz = dbBatchSubmitQuiz;
 window.dbBatchRedeemReward = dbBatchRedeemReward;
 window.dbFetchUser = dbFetchUser;
 window.dbVerifyUserLogin = dbVerifyUserLogin;
+async function dbFetchLeaderboard() {
+    const snap = await db.collection('users').get();
+    return snap.docs.map(doc => doc.data());
+}
+
 window.dbFetchStudentInitialData = dbFetchStudentInitialData;
+window.dbFetchLeaderboard = dbFetchLeaderboard;
+
 

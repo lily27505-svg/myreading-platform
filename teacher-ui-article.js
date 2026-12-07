@@ -80,6 +80,17 @@ function changeTeacherArticlePage(targetPage) {
     renderArticleManagementList();
 }
 
+function populateUnlockAfterDropdown(excludeKey = null) {
+    const sel = document.getElementById('new-art-unlock-after');
+    if (!sel) return;
+    let html = '<option value="">-- 無限制 (直接開放) --</option>';
+    Object.entries(articlesCache || {}).forEach(([k, a]) => {
+        if (k === excludeKey) return;
+        html += `<option value="${escapeArticleUiHtml(k)}">${escapeArticleUiHtml(a.title || '未命名篇章')}</option>`;
+    });
+    sel.innerHTML = html;
+}
+
 function toggleEditor() {
     const editor = document.getElementById('editor-container');
     const btn = document.getElementById('btn-show-editor');
@@ -456,7 +467,12 @@ const parseMs = (val) => (typeof parseTimestampMs === 'function')
             if (!targets.includes(targetClassFilter)) return false;
         }
 
-        if (statusFilter !== 'ALL' && art.status !== statusFilter) return false;
+        if (statusFilter === 'event') {
+            if (!art.isEvent) return false;
+        } else if (statusFilter !== 'ALL' && art.status !== statusFilter) {
+            return false;
+        }
+
 
         if (keyword) {
             const titleMatch = (art.title || '').toLowerCase().includes(keyword);
@@ -633,8 +649,22 @@ function startNewArticleCreation() {
     document.getElementById('new-art-publish-time').value = '';
     document.getElementById('scheduled-time-container').style.display = 'none';
     
+    const blurSelect = document.getElementById('new-art-blur-mode');
+    if (blurSelect) blurSelect.value = 'none';
+    populateUnlockAfterDropdown(null);
+    const unlockSel = document.getElementById('new-art-unlock-after');
+    if (unlockSel) unlockSel.value = '';
+    const isEventChk = document.getElementById('new-art-is-event');
+    if (isEventChk) isEventChk.checked = false;
+    document.querySelectorAll('.art-avail-diff-chk').forEach(c => { c.checked = true; });
+    const multInput = document.getElementById('new-art-score-multiplier');
+    if (multInput) multInput.value = '1';
+    const bonusInput = document.getElementById('new-art-event-bonus');
+    if (bonusInput) bonusInput.value = '0';
+
     document.getElementById('new-art-lastmodified').value = getFormattedCurrentDate();
     document.getElementById('new-art-allow-retake').checked = false;
+
     document.getElementById('publish-submit-btn').disabled = false;
     document.getElementById('publish-submit-btn').innerHTML = '🚀 確定儲存並發布篇章';
     
@@ -699,8 +729,27 @@ function editArticle(key) {
     document.getElementById('new-art-publish-time').value = art.publishTime || '';
     document.getElementById('scheduled-time-container').style.display = art.status === 'scheduled' ? 'block' : 'none';
     
+    const blurSelect = document.getElementById('new-art-blur-mode');
+    if (blurSelect) blurSelect.value = art.blurMode || 'none';
+    populateUnlockAfterDropdown(key);
+    const unlockSel = document.getElementById('new-art-unlock-after');
+    if (unlockSel) unlockSel.value = art.unlockAfterArticleId || '';
+    const isEventChk = document.getElementById('new-art-is-event');
+    if (isEventChk) isEventChk.checked = !!art.isEvent;
+    const availDiffs = (Array.isArray(art.availableDifficulties) && art.availableDifficulties.length > 0)
+        ? art.availableDifficulties
+        : ['low', 'medium', 'high'];
+    document.querySelectorAll('.art-avail-diff-chk').forEach(c => {
+        c.checked = availDiffs.includes(c.value);
+    });
+    const multInput = document.getElementById('new-art-score-multiplier');
+    if (multInput) multInput.value = (art.scoreMultiplier !== undefined && art.scoreMultiplier !== null) ? art.scoreMultiplier : 1;
+    const bonusInput = document.getElementById('new-art-event-bonus');
+    if (bonusInput) bonusInput.value = (art.eventBonusPoints !== undefined && art.eventBonusPoints !== null) ? art.eventBonusPoints : 0;
+
     document.getElementById('new-art-lastmodified').value = art.lastModified || getFormattedCurrentDate();
     document.getElementById('new-art-allow-retake').checked = !!art.allowRetake;
+
     
     renderQuizEditorFields(art.quizzes);
     
@@ -733,6 +782,22 @@ async function handlePublishArticle(e) {
         if (!title) {
             throw new Error("請務必輸入篇章標題！");
         }
+
+        const checkedDiffs = Array.from(document.querySelectorAll('.art-avail-diff-chk:checked')).map(c => c.value);
+        const diffsToValidate = checkedDiffs.length > 0 ? checkedDiffs : ['low', 'medium', 'high'];
+        const contentMap = {
+            low: document.getElementById('new-art-content-low').value.trim(),
+            medium: document.getElementById('new-art-content-med').value.trim(),
+            high: document.getElementById('new-art-content-high').value.trim()
+        };
+        const diffLabelMap = { low: '初階', medium: '進階', high: '高階' };
+        for (let i = 0; i < diffsToValidate.length; i++) {
+            const d = diffsToValidate[i];
+            if (!contentMap[d]) {
+                throw new Error(`您已開放「${diffLabelMap[d]}」難度，請填寫該難度的文章內容！`);
+            }
+        }
+
         
         const key = isEditing ? editingArticleKey : dbGetNewArticleKey();
         
@@ -774,9 +839,17 @@ async function handlePublishArticle(e) {
             recommendedGrades: Array.from(document.querySelectorAll('.art-grade-chk:checked')).map(c => c.value),
             targetClasses: Array.from(document.querySelectorAll('.art-target-class-chk:checked')).map(c => c.value),
             lastModified: getFormattedCurrentDate(), 
+            
             status: document.getElementById('new-art-status').value,
-            publishTime: document.getElementById('new-art-publish-time').value || null, 
+            publishTime: document.getElementById('new-art-publish-time').value || null,
+            blurMode: document.getElementById('new-art-blur-mode') ? document.getElementById('new-art-blur-mode').value : 'none',
+            unlockAfterArticleId: (document.getElementById('new-art-unlock-after') && document.getElementById('new-art-unlock-after').value) ? document.getElementById('new-art-unlock-after').value : null,
+            isEvent: document.getElementById('new-art-is-event') ? document.getElementById('new-art-is-event').checked : false,
+            availableDifficulties: Array.from(document.querySelectorAll('.art-avail-diff-chk:checked')).map(c => c.value),
+            scoreMultiplier: Math.max(1, parseFloat(document.getElementById('new-art-score-multiplier') ? document.getElementById('new-art-score-multiplier').value : 1) || 1),
+            eventBonusPoints: Math.max(0, parseInt(document.getElementById('new-art-event-bonus') ? document.getElementById('new-art-event-bonus').value : 0, 10) || 0),
             allowRetake: document.getElementById('new-art-allow-retake').checked,
+
             fullArticleLink: document.getElementById('new-art-link').value.trim(),
             libraryCallNumber: document.getElementById('new-art-call-number').value.trim(), 
             content: {

@@ -303,6 +303,59 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 
+window.isSandboxMode = function() {
+    if (!window.safeStorage) return false;
+    return window.safeStorage.getItem('isTestMode', true) === 'true'
+        || window.safeStorage.getItem('isDemoMode', true) === 'true';
+};
+
+window.getDemoStudentProfile = function() {
+    if (!window.safeStorage) return null;
+    var raw = window.safeStorage.getItem('demoStudentProfile', true);
+    if (!raw) return null;
+    try {
+        return JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+};
+
+
+window.isAdminTestMode = function() {
+    if (!window.safeStorage) return false;
+    return window.safeStorage.getItem('isAdminTestMode', true) === 'true';
+};
+
+
+// 修改後（於 utils.js 最底部追加）
+window.getSandboxPatch = function() {
+    var empty = { articles: {}, deletedArticles: [], submissions: [] };
+    if (!window.safeStorage) return empty;
+    var raw = window.safeStorage.getItem('sandboxPatch', true);
+    if (!raw) return empty;
+    try {
+        var parsed = JSON.parse(raw);
+        return {
+            articles: (parsed && parsed.articles && typeof parsed.articles === 'object') ? parsed.articles : {},
+            deletedArticles: (parsed && Array.isArray(parsed.deletedArticles)) ? parsed.deletedArticles : [],
+            submissions: (parsed && Array.isArray(parsed.submissions)) ? parsed.submissions : []
+        };
+    } catch (e) {
+        return empty;
+    }
+};
+
+window.saveSandboxPatch = function(patch) {
+    if (!window.safeStorage || !patch) return;
+    window.safeStorage.setItem('sandboxPatch', JSON.stringify(patch), true);
+};
+
+window.clearSandboxPatch = function() {
+    if (!window.safeStorage) return;
+    window.safeStorage.removeItem('sandboxPatch', true);
+};
+
+
 
 
 

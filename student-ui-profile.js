@@ -124,7 +124,7 @@ function renderStudentHistoryTable() {
         }
 
         const bonusIconPrefix = '<i class="fa-solid fa-hand-holding-heart"></i>';
-        const diffMap = { low: '🟢 初階探索', medium: '🟡 進階理解', high: '🔴 高階思維', manual_bonus: '<i class="fa-solid fa-hand-holding-heart"></i> 教師獎勵' };
+        const diffMap = { low: '新手試煉 (Lv.1)', medium: '勇者挑戰 (Lv.2)', high: '魔王討伐 (Lv.3)', manual_bonus: '<i class="fa-solid fa-hand-holding-heart"></i> 教師獎勵' };
         const rowsHtml = [];
         const missingArticleKeys = new Set();
 
@@ -150,19 +150,19 @@ function renderStudentHistoryTable() {
                 ? ` <span class="status-tag" style="background:#f1f5f9; color:#475569; border: 1px solid #cbd5e1; font-size:0.78em; margin-left:4px;">已下架</span>`
                 : '';
             const isRetakenRecord = !isManualBonus && s.articleKey && supersededArticleKeys.has(s.articleKey);
-            const retakeTag = isRetakenRecord ? ` <span class="status-tag" style="background:#fefce8; color:#a16207; border: 1px solid #fde047; font-size:0.8em; margin-left:4px;">🔄 重做更新</span>` : '';
+            const retakeTag = isRetakenRecord ? ` <span class="status-tag" style="background:#fefce8; color:#a16207; border: 1px solid #fde047; font-size:0.8em; margin-left:4px;"><i class="fa-solid fa-rotate" style="margin-right: 4px;"></i> 重新挑戰</span>` : '';
             const detailTargetArg = s.id
                 ? `'${escapeProfileJsStr(s.id)}'`
                 : `${idx}`;
 
             let actionHtml = '';
             if (isManualBonus) {
-                actionHtml = `<span class="status-tag tag-completed">點數發放</span>`;
+                actionHtml = `<span class="status-tag tag-completed">金幣發放</span>`;
             } else {
-                actionHtml = `<button type="button" class="btn btn-sm btn-purple" onclick="viewHistoryDetail(${detailTargetArg})">👁️ 思維診斷回顧</button>`;
+                actionHtml = `<button type="button" class="btn btn-sm btn-purple" onclick="viewHistoryDetail(${detailTargetArg})"><i class="fa-solid fa-eye" style="margin-right: 4px;"></i> 戰績診斷</button>`;
                 const rawLink = art && art.fullArticleLink ? String(art.fullArticleLink).trim() : '';
                 if (rawLink && /^https?:\/\//i.test(rawLink)) {
-                    actionHtml += ` <a href="${escapeProfileHtml(rawLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary" style="padding:4px 8px; font-size:0.85em; margin-left:4px;">🔗 查看篇章</a>`;
+                    actionHtml += ` <a href="${escapeProfileHtml(rawLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary" style="padding:4px 8px; font-size:0.85em; margin-left:4px;"><i class="fa-solid fa-book-atlas" style="margin-right: 4px;"></i> 查閱古籍</a>`;
                 }
                 if (art && art.libraryCallNumber) {
                     actionHtml += ` <span class="status-tag" style="background:#fefce8; color:#b45309; border: 1px solid #fde047; margin-left:4px;" title="圖書館有實體書">📚 索書號:${escapeProfileHtml(art.libraryCallNumber)}</span>`;
@@ -220,7 +220,7 @@ async function viewHistoryDetail(subIndex) {
             return;
         }
         document.getElementById('history-detail-modal').style.display = 'block';
-        document.getElementById('history-detail-title').innerText = `📖 作答診斷：${art.title}`;
+        document.getElementById('history-detail-title').innerText = `戰績診斷：${art.title}`;
         document.getElementById('history-detail-body').innerText = art.content[sub.diff] || '無文本';
 
         const hasPreRetryRecord = Array.isArray(sub.initialOptionsPicked) && sub.initialOptionsPicked.length > 0;
@@ -246,10 +246,10 @@ async function viewHistoryDetail(subIndex) {
             const cardBorder = isInitialCorrect ? '#22c55e' : (isCorrectedAfterHint ? '#f59e0b' : '#ef4444');
             const statusColor = isInitialCorrect ? '#166534' : (isCorrectedAfterHint ? '#92400e' : '#991b1b');
             const statusText = isInitialCorrect
-                ? '✅ 初次思考正確：精準掌握該認知維度。'
+                ? '<i class="fa-solid fa-circle-check" style="margin-right: 4px;"></i> 初次思考正確：精準掌握該認知維度。'
                 : (isCorrectedAfterHint
-                    ? '⚠️ 初次思考盲點（經提示補答後修正）：建議重溫文本細節以鞏固該認知維度。'
-                    : '❌ 思考盲點：需加強本層次分析。');
+                    ? '<i class="fa-solid fa-triangle-exclamation" style="margin-right: 4px;"></i> 初次思考盲點（經提示補答後修正）：建議重溫卷軸細節以鞏固該認知維度。'
+                    : '<i class="fa-solid fa-circle-xmark" style="margin-right: 4px;"></i> 思考盲點：需加強本層次分析。');
 
             return `
                 <div style="padding: 10px; border-radius: 6px; margin: 6px 0; background:${cardBg}; border-left: 4px solid ${cardBorder};">
@@ -268,4 +268,85 @@ async function viewHistoryDetail(subIndex) {
         document.getElementById('history-detail-modal').style.display = 'none';
     }
 
+
+let _leaderboardUsersCache = null;
+let _leaderboardScope = 'school';
+
+function switchLeaderboardScope(scope) {
+    _leaderboardScope = scope === 'class' ? 'class' : 'school';
+    const schoolBtn = document.getElementById('lb-scope-school');
+    const classBtn = document.getElementById('lb-scope-class');
+    if (schoolBtn && classBtn) {
+        schoolBtn.className = _leaderboardScope === 'school' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+        classBtn.className = _leaderboardScope === 'class' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+    }
+    renderStudentLeaderboard();
+}
+
+async function renderStudentLeaderboard() {
+    const listEl = document.getElementById('student-leaderboard-list');
+    const myRankEl = document.getElementById('student-leaderboard-my-rank');
+    if (!listEl || !myRankEl || !currentUser) return;
+
+    try {
+        if (!_leaderboardUsersCache) {
+            if (typeof window.dbFetchLeaderboard !== 'function') return;
+            const rawUsers = await window.dbFetchLeaderboard();
+            _leaderboardUsersCache = (Array.isArray(rawUsers) ? rawUsers : [])
+                .filter(u => {
+                    const cls = String(u.class || '').toUpperCase();
+                    return cls !== 'TEACHER' && cls !== 'ADMIN' && !u.isLocked;
+                })
+                .map(u => ({
+                    username: u.username || '',
+                    name: u.name || '',
+                    class: u.class || '',
+                    seat: u.seat || '',
+                    totalPoints: (u.totalPoints !== undefined && u.totalPoints !== null) ? Number(u.totalPoints) : 0
+                }))
+                .sort((a, b) => b.totalPoints - a.totalPoints);
+        }
+
+        const pool = _leaderboardScope === 'class'
+            ? _leaderboardUsersCache.filter(u => u.class === currentUser.class)
+            : _leaderboardUsersCache;
+
+        const myIdx = pool.findIndex(u => u.username === currentUser.username);
+        const myPts = (currentUser.totalPoints !== undefined && currentUser.totalPoints !== null) ? Number(currentUser.totalPoints) : 0;
+
+        if (myIdx >= 0) {
+            const gapHtml = myIdx > 0
+                ? `<span style="margin-left:8px; font-size:0.88em; opacity:0.85;">（距離上一名差 ${Math.max(0, pool[myIdx - 1].totalPoints - myPts)} 金幣）</span>`
+                : `<span style="margin-left:8px; font-size:0.88em;">👑 目前暫居榜首！</span>`;
+            myRankEl.innerHTML = `你的目前排名：<strong>第 ${myIdx + 1} 名</strong>（${myPts} 金幣）${gapHtml}`;
+        } else {
+            myRankEl.innerHTML = `你的目前積分：<strong>${myPts} 金幣</strong>`;
+        }
+
+        const topList = _leaderboardScope === 'school' ? pool.slice(0, 10) : pool.slice(0, 5);
+        if (topList.length === 0) {
+            listEl.innerHTML = `<div style="text-align:center; padding:20px; color:#64748b;">暫無排行資料</div>`;
+            return;
+        }
+
+        listEl.innerHTML = topList.map((u, idx) => {
+            const rank = idx + 1;
+            const isMe = u.username === currentUser.username;
+            const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
+            return `
+                <div class="leaderboard-row ${isMe ? 'is-me' : ''} ${rank <= 3 ? 'top-three' : ''}">
+                    <span class="lb-rank">${medal}</span>
+                    <span class="lb-info">
+                        <strong>${escapeProfileHtml(u.name)}</strong>
+                        <small>${escapeProfileHtml(u.class)}班 ${escapeProfileHtml(u.seat)}號</small>
+                    </span>
+                    <span class="lb-pts"><i class="fa-solid fa-coins" style="color:#eab308;"></i> ${u.totalPoints}</span>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error('載入排行榜失敗:', err);
+        myRankEl.innerHTML = '⚠️ 暫時無法載入排行榜';
+    }
+}
 

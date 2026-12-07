@@ -7,6 +7,8 @@ function switchAnalyticsSubView(view, element) {
     document.getElementById('subview-by-article').style.display = view === 'by-article' ? 'block' : 'none';
     document.getElementById('subview-by-student').style.display = view === 'by-student' ? 'block' : 'none';
     document.getElementById('subview-by-class').style.display = view === 'by-class' ? 'block' : 'none';
+    const lbEl = document.getElementById('subview-leaderboard');
+    if (lbEl) lbEl.style.display = view === 'leaderboard' ? 'block' : 'none';
     if (element) element.classList.add('active');
 
     if (view === 'by-article') {
@@ -19,6 +21,9 @@ function switchAnalyticsSubView(view, element) {
     }
     if (view === 'by-class') {
         renderMultiClassAnalytics();
+    }
+    if (view === 'leaderboard' && typeof renderTeacherLeaderboard === 'function') {
+        renderTeacherLeaderboard();
     }
 }
 
@@ -959,4 +964,274 @@ function printClassReports() {
     
     const pagesHtml = list.map(st => generateStudentPrintHTML(st.username, perfIndex.get(st.username)));
     executeReportPrint(pagesHtml.join('<div class="page-break"></div>'));
+}
+
+/* ========================================================
+   [SubView 4: 榮譽龍虎榜與 9:16 圖書館海報]
+======================================================== */
+function getLeaderboardRankedData() {
+    const scopeEl = document.getElementById('leaderboard-scope-select');
+    const classWrap = document.getElementById('leaderboard-class-wrap');
+    const classSelect = document.getElementById('leaderboard-class-select');
+    const titleInput = document.getElementById('leaderboard-poster-title');
+
+    const scope = scopeEl ? scopeEl.value : 'school-10';
+    const isClassScope = scope === 'class-5' || scope === 'class-10';
+    if (classWrap) classWrap.style.display = isClassScope ? 'block' : 'none';
+
+    if (classSelect && typeof getAllExistingClasses === 'function') {
+        const classes = getAllExistingClasses();
+        const prevVal = classSelect.value;
+        classSelect.innerHTML = classes.map(c => {
+            const safeC = escapeAnalyticsHtml(c);
+            return `<option value="${safeC}">${safeC} 班</option>`;
+        }).join('');
+        if (prevVal && classes.indexOf(prevVal) !== -1) {
+            classSelect.value = prevVal;
+        }
+    }
+
+    const selectedClass = classSelect ? classSelect.value : '';
+    const limit = scope === 'class-5' ? 5 : 10;
+    const scopeLabel = isClassScope && selectedClass
+        ? `${selectedClass} 班 Top ${limit}`
+        : '全校總榜 Top 10';
+    const customTitle = (titleInput && titleInput.value.trim())
+        ? titleInput.value.trim()
+        : '閱讀地下城 ‧ 勇者榮譽龍虎榜';
+
+    const students = (allUsersCache || []).filter(u => {
+        if (!u) return false;
+        const cls = String(u.class || '').toUpperCase().trim();
+        if (cls === 'TEACHER' || cls === 'ADMIN') return false;
+        if (isClassScope && selectedClass && cls !== String(selectedClass).toUpperCase().trim()) return false;
+        return true;
+    });
+
+    students.sort((a, b) => {
+        const ptsA = Number(a.totalPoints !== undefined && a.totalPoints !== null ? a.totalPoints : 0);
+        const ptsB = Number(b.totalPoints !== undefined && b.totalPoints !== null ? b.totalPoints : 0);
+        if (ptsB !== ptsA) return ptsB - ptsA;
+        const curA = Number(a.currentPoints !== undefined && a.currentPoints !== null ? a.currentPoints : 0);
+        const curB = Number(b.currentPoints !== undefined && b.currentPoints !== null ? b.currentPoints : 0);
+        if (curB !== curA) return curB - curA;
+        return String(a.class || '').localeCompare(String(b.class || ''));
+    });
+
+    return {
+        title: customTitle,
+        scopeLabel: scopeLabel,
+        list: students.slice(0, limit)
+    };
+}
+
+function renderTeacherLeaderboard() {
+    const container = document.getElementById('teacher-leaderboard-content');
+    if (!container) return;
+    const data = getLeaderboardRankedData();
+
+    if (data.list.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:30px; color:#64748b;">暫無符合條件的學生資料。</div>';
+        return;
+    }
+
+    const rowsHtml = data.list.map((st, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
+        const pts = Number(st.totalPoints !== undefined && st.totalPoints !== null ? st.totalPoints : 0);
+        const seatStr = st.seat ? ` (${escapeAnalyticsHtml(st.seat)}號)` : '';
+        return `<tr>
+            <td style="text-align:center; font-weight:bold; font-size:1.1em;">${medal}</td>
+            <td><strong>${escapeAnalyticsHtml(st.class || '')}</strong>${seatStr}</td>
+            <td><strong>${escapeAnalyticsHtml(st.name || st.username)}</strong></td>
+            <td style="text-align:right; font-weight:bold; color:#b45309;">🪙 ${pts}</td>
+        </tr>`;
+    }).join('');
+
+    container.innerHTML = `
+        <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#1e3a8a;">${escapeAnalyticsHtml(data.title)}（${escapeAnalyticsHtml(data.scopeLabel)}）</strong>
+            <small style="color:#64748b;">依學年累積金幣（totalPoints）排序</small>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width:70px; text-align:center;">名次</th>
+                    <th style="width:140px;">班別座號</th>
+                    <th>學生姓名</th>
+                    <th style="width:140px; text-align:right;">累積金幣</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+    `;
+}
+
+function drawPosterRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+function generateLeaderboardPosterCanvas() {
+    const data = getLeaderboardRankedData();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext('2d');
+
+    // 背景漸層（閱讀地下城深色奇幻風格）
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, 1920);
+    bgGrad.addColorStop(0, '#0f172a');
+    bgGrad.addColorStop(0.5, '#1e1b4b');
+    bgGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // 外框金邊
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.lineWidth = 6;
+    drawPosterRoundedRect(ctx, 36, 36, 1008, 1848, 32);
+    ctx.stroke();
+
+    // 頂部標題區
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 54px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(data.title, 540, 150, 940);
+
+    const todayStr = (typeof getFormattedCurrentDate === 'function')
+        ? getFormattedCurrentDate().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 32px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`${data.scopeLabel}  •  更新日期：${todayStr}`, 540, 215, 920);
+
+    // 分隔線
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(120, 255);
+    ctx.lineTo(960, 255);
+    ctx.stroke();
+
+    // 榜單卡片繪製
+    const startY = 300;
+    const rowHeight = data.list.length <= 5 ? 250 : 138;
+    const gap = data.list.length <= 5 ? 28 : 16;
+
+    data.list.forEach((st, idx) => {
+        const y = startY + idx * (rowHeight + gap);
+        const rank = idx + 1;
+        const pts = Number(st.totalPoints !== undefined && st.totalPoints !== null ? st.totalPoints : 0);
+
+        let cardBg = 'rgba(30, 41, 59, 0.85)';
+        let borderCol = 'rgba(148, 163, 184, 0.3)';
+        let rankCol = '#e2e8f0';
+        if (rank === 1) {
+            cardBg = 'rgba(120, 53, 15, 0.65)';
+            borderCol = '#fbbf24';
+            rankCol = '#fde047';
+        } else if (rank === 2) {
+            cardBg = 'rgba(51, 65, 85, 0.85)';
+            borderCol = '#cbd5e1';
+            rankCol = '#f1f5f9';
+        } else if (rank === 3) {
+            cardBg = 'rgba(124, 45, 18, 0.55)';
+            borderCol = '#fdba74';
+            rankCol = '#fed7aa';
+        }
+
+        ctx.fillStyle = cardBg;
+        drawPosterRoundedRect(ctx, 80, y, 920, rowHeight, 22);
+        ctx.fill();
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = rank <= 3 ? 4 : 2;
+        ctx.stroke();
+
+        const centerY = y + rowHeight / 2;
+        ctx.textBaseline = 'middle';
+
+        // 名次
+        ctx.textAlign = 'center';
+        ctx.fillStyle = rankCol;
+        ctx.font = 'bold 44px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        const rankText = rank === 1 ? '🥇 1' : (rank === 2 ? '🥈 2' : (rank === 3 ? '🥉 3' : String(rank)));
+        ctx.fillText(rankText, 165, centerY);
+
+        // 姓名與班別
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 40px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        const displayName = st.name || st.username || '';
+        ctx.fillText(displayName, 255, centerY - 18, 430);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        const classSeat = `${st.class || ''}${st.seat ? ' ' + st.seat + '號' : ''}`;
+        ctx.fillText(classSeat, 255, centerY + 24, 430);
+
+        // 累積金幣
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 44px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(`🪙 ${pts}`, 955, centerY, 240);
+    });
+
+    // 底部落款
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('炮台山循道衛理中學 ‧ 閱讀地下城圖書館榮譽榜', 540, 1850);
+
+    return canvas;
+}
+
+function openLeaderboardFullscreenPreview() {
+    const modal = document.getElementById('leaderboard-fullscreen-modal');
+    const img = document.getElementById('leaderboard-fullscreen-img');
+    if (!modal || !img) return;
+    const canvas = generateLeaderboardPosterCanvas();
+    img.src = canvas.toDataURL('image/png');
+    modal.style.display = 'flex';
+}
+
+function downloadLeaderboardPosterPNG() {
+    const canvas = generateLeaderboardPosterCanvas();
+    const todayStr = (typeof getFormattedCurrentDate === 'function')
+        ? getFormattedCurrentDate().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    const filename = `ReadingDungeon_Leaderboard_9x16_${todayStr}.png`;
+
+    if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob(function(blob) {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function() {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 200);
+        }, 'image/png');
+    } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
 }

@@ -20,7 +20,22 @@ function escapeReadingUiJsStr(str) {
 }
 
 // ▼▼▼ 這是最完整、保留分頁功能並採用全新卡片與範疇配色的版本 ▼▼▼
+// 修改後
 function populateStudentArticleDropdown() {
+    if (typeof window.isSandboxMode === 'function' && window.isSandboxMode() && typeof window.getSandboxPatch === 'function') {
+        var sbPatch = window.getSandboxPatch();
+        if (typeof articlesCache === 'object' && articlesCache !== null) {
+            sbPatch.deletedArticles.forEach(function(k) { delete articlesCache[k]; });
+            Object.keys(sbPatch.articles).forEach(function(k) { articlesCache[k] = sbPatch.articles[k]; });
+        }
+        if (Array.isArray(studentSubmissionsCache)) {
+            sbPatch.submissions.forEach(function(s) {
+                if (s && s.id && !studentSubmissionsCache.some(function(ex) { return ex.id === s.id; })) {
+                    studentSubmissionsCache.unshift(s);
+                }
+            });
+        }
+    }
     const container = document.getElementById('student-article-classification-container');
     const diffCard = document.getElementById('diff-card');
     const placeholder = document.getElementById('quiz-placeholder');
@@ -59,6 +74,9 @@ function populateStudentArticleDropdown() {
     // 2. 嚴格過濾規則（僅顯示未作答，或老師已更新並允許重做一次之篇章）並快取狀態
     const retakeStateByKey = new Map();
     const availableArticles = publishedArticles.filter(([key, art]) => {
+        if (art.unlockAfterArticleId && !latestSubByArticleMap.has(art.unlockAfterArticleId)) {
+            return false;
+        }
         const state = getStudentArticleRetakeState(key, art, latestSubByArticleMap);
         retakeStateByKey.set(key, state);
         return !state.hasCompleted || state.canRetake;
@@ -86,14 +104,18 @@ function populateStudentArticleDropdown() {
     if(articleSelectionCard) articleSelectionCard.style.display = 'block';
     if(diffCard) diffCard.style.display = 'none';
 
-    // 3. 分類分流
+    // 修改後
+    // 3. 分類分流（活動限定文章優先置頂於獨立專區）
+    const eventList = [];
     const classRecommendList = [];
     const gradeSuggestList = [];
     const otherExploreList = [];
     availableArticles.forEach(([key, art]) => {
         const isTargetClass = (art.targetClasses || []).includes(currentUser.class);
         const isGradeMatch = typeof isArticleGradeMatch === 'function'? isArticleGradeMatch(art.recommendedGrades, studentGrade) : false;
-        if (isTargetClass) {
+        if (art.isEvent) {
+            eventList.push([key, art]);
+        } else if (isTargetClass) {
             classRecommendList.push([key, art]);
         } else if (isGradeMatch) {
             gradeSuggestList.push([key, art]);
@@ -103,6 +125,7 @@ function populateStudentArticleDropdown() {
     });
 
     const sortByDate = (a, b) => (b[1].lastModified || '').localeCompare(a[1].lastModified || '');
+    eventList.sort(sortByDate);
     classRecommendList.sort(sortByDate);
     gradeSuggestList.sort(sortByDate);
     otherExploreList.sort(sortByDate);
@@ -134,14 +157,30 @@ function populateStudentArticleDropdown() {
         const safeKeyJs = escapeReadingUiJsStr(key);
         const dynamicStyle = generateCategoryStyleAttr(art.category);
         const state = retakeStateByKey.get(key) || getStudentArticleRetakeState(key, art, latestSubByArticleMap);
-        const retakeBadge = state.isRetake ? `<span class="article-box-badge cat-retake" style="margin-left: 8px;">🔄 可重挑戰</span>` : '';
+        const retakeBadge = state.isRetake ? `<span class="article-box-badge cat-retake" style="margin-left: 8px;"><i class="fa-solid fa-rotate" style="margin-right: 4px;"></i> 可重新挑戰</span>` : '';
+        const prereqId = art.unlockAfterArticleId;
+        const isLockedByPrereq = Boolean(prereqId && !latestSubByArticleMap.has(prereqId));
+        const prereqTitle = (isLockedByPrereq && articlesCache[prereqId]) ? escapeReadingUiHtml(articlesCache[prereqId].title || '前置篇章') : '';
+        const lockBadge = isLockedByPrereq ? `<span class="article-box-badge" style="margin-left: 8px; background: #e2e8f0; color: #475569;"><i class="fa-solid fa-lock" style="margin-right: 4px;"></i> 需先完成《${prereqTitle}》</span>` : '';
+        // 修改後
+        const multVal = (art.scoreMultiplier !== undefined && art.scoreMultiplier !== null) ? Number(art.scoreMultiplier) : 1;
+        const evtBonusVal = (art.eventBonusPoints !== undefined && art.eventBonusPoints !== null) ? Number(art.eventBonusPoints) : 0;
+        const rewardParts = [];
+        if (multVal > 1) rewardParts.push(`完成可獲 ${multVal} 倍金幣`);
+        if (evtBonusVal > 0) rewardParts.push(`額外獲得 ${evtBonusVal} 金幣`);
+        const categoryBadgeHtml = art.isEvent ? '' : `<span class="article-box-badge" style="${dynamicStyle}">${safeCategoryName}</span>`;
+        const eventBadge = art.isEvent ? `<span class="article-box-badge cat-event">🎉 限時活動</span>` : '';
+        const eventRewardBanner = (art.isEvent && rewardParts.length > 0)
+            ? `<div class="event-reward-banner">🎁 ${rewardParts.join(' ＋ ')}</div>`
+            : '';
         return `
-            <button type="button" class="article-box" id="artbox-${safeKeyAttr}" onclick="selectArticle('${safeKeyJs}', this)">
-                <div style="display: flex; align-items: center; width: 100%;">
-                    <span class="article-box-badge" style="${dynamicStyle}">${safeCategoryName}</span>
-                    ${retakeBadge}
+            <button type="button" class="article-box ${isLockedByPrereq ? 'article-box-locked' : ''}" id="artbox-${safeKeyAttr}" onclick="selectArticle('${safeKeyJs}', this)">
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px; width: 100%;">
+                    ${categoryBadgeHtml}${eventBadge}${retakeBadge}${lockBadge}
                 </div>
                 <div class="article-box-title">${safeTitle}</div>
+                ${eventRewardBanner}
+
             </button>
         `;
     }
@@ -163,7 +202,17 @@ function populateStudentArticleDropdown() {
     }
 
     let finalHtml = '';
+    if (eventList.length > 0) {
+        finalHtml += `
+            <div class="article-zone zone-event">
+                <div class="zone-title"><i class="fa-solid fa-fire"></i> 特別任務開放中！完成以下活動篇章，即可獲得專屬金幣加成獎勵！</div>
+                <div class="zone-grid">${eventList.map(([key, art]) => generateBoxHtml(key, art)).join('')}</div>
+            </div>
+        `;
+    }
+
     if (classRecommendList.length > 0) {
+
         const totalItems = classRecommendList.length;
         const maxPage = Math.ceil(totalItems / ARTICLES_PER_PAGE);
         if (studentPageInfo.classRecommend > maxPage) studentPageInfo.classRecommend = maxPage;
@@ -171,7 +220,7 @@ function populateStudentArticleDropdown() {
         const pageItems = classRecommendList.slice(startIdx, startIdx + ARTICLES_PER_PAGE);
         finalHtml += `
             <div class="article-zone zone-class">
-                <div class="zone-title"><i class="fa-solid fa-crown"></i> 班級優先推薦</div>
+                <div class="zone-title"><i class="fa-solid fa-crown"></i> 班級優先試煉</div>
                 <div class="zone-grid">${pageItems.map(([key, art]) => generateBoxHtml(key, art)).join('')}</div>
                 ${generatePaginationHtml('classRecommend', studentPageInfo.classRecommend, totalItems)}
             </div>
@@ -185,7 +234,7 @@ function populateStudentArticleDropdown() {
         const pageItems = gradeSuggestList.slice(startIdx, startIdx + ARTICLES_PER_PAGE);
         finalHtml += `
             <div class="article-zone zone-grade">
-                <div class="zone-title"><i class="fa-solid fa-wand-magic-sparkles"></i> 年級精選建議</div>
+                <div class="zone-title"><i class="fa-solid fa-wand-magic-sparkles"></i> 年級精選任務</div>
                 <div class="zone-grid">${pageItems.map(([key, art]) => generateBoxHtml(key, art)).join('')}</div>
                 ${generatePaginationHtml('gradeSuggest', studentPageInfo.gradeSuggest, totalItems)}
             </div>
@@ -199,7 +248,7 @@ function populateStudentArticleDropdown() {
         const pageItems = otherExploreList.slice(startIdx, startIdx + ARTICLES_PER_PAGE);
         finalHtml += `
             <div class="article-zone zone-other">
-                <div class="zone-title"><i class="fa-solid fa-compass"></i> 其他探索篇章</div>
+                <div class="zone-title"><i class="fa-solid fa-compass"></i> 自由探索副本</div>
                 <div class="zone-grid">${pageItems.map(([key, art]) => generateBoxHtml(key, art)).join('')}</div>
                 ${generatePaginationHtml('otherExplore', studentPageInfo.otherExplore, totalItems)}
             </div>
@@ -233,6 +282,19 @@ function selectArticle(key, element) {
     if (!key || !articlesCache[key]) return;
 
     const art = articlesCache[key];
+    if (art.unlockAfterArticleId) {
+        const hasDonePrereq = (studentSubmissionsCache || []).some(sub =>
+            sub.username === currentUser.username &&
+            sub.isActive !== false &&
+            sub.diff !== 'manual_bonus' &&
+            (sub.articleKey === art.unlockAfterArticleId || sub.articleId === art.unlockAfterArticleId)
+        );
+        if (!hasDonePrereq) {
+            const reqTitle = (articlesCache[art.unlockAfterArticleId] && articlesCache[art.unlockAfterArticleId].title) || '前置篇章';
+            alert(`🔒 此篇章尚未解鎖！\n\n請先完成前置篇章《${reqTitle}》，即可開啟本試煉。`);
+            return;
+        }
+    }
 
     //【關鍵修正】直接使用已登入的 currentUser 物件，不再依賴 allUsersCache
     const student = currentUser; 
@@ -274,8 +336,33 @@ const retakeState = getStudentArticleRetakeState(key, art);
     document.getElementById('article-selection-card').style.display = 'none';
     document.getElementById('diff-card').style.display = 'block';
 
-    // 預設選中 low 難度並滾動到視野
-    selectDifficulty('low');
+    const availDiffs = (Array.isArray(art.availableDifficulties) && art.availableDifficulties.length > 0)
+        ? art.availableDifficulties
+        : ['low', 'medium', 'high'];
+
+    const multVal = (art.scoreMultiplier !== undefined && art.scoreMultiplier !== null) ? Number(art.scoreMultiplier) : 1;
+    const evtBonusVal = (art.eventBonusPoints !== undefined && art.eventBonusPoints !== null) ? Number(art.eventBonusPoints) : 0;
+    const diffBaseInfo = {
+        low: { maxPts: 30, desc: '約150字 | 3 題 (提取與基礎)' },
+        medium: { maxPts: 40, desc: '約350字 | 4 題 (推論與整合)' },
+        high: { maxPts: 50, desc: '約600字 | 5 題 (評價與賞析)' }
+    };
+    ['low', 'medium', 'high'].forEach(d => {
+        const btn = document.getElementById(`diff-${d}`);
+        if (!btn) return;
+        btn.classList.toggle('diff-hidden', !availDiffs.includes(d));
+        const smallEl = btn.querySelector('small');
+        if (smallEl && diffBaseInfo[d]) {
+            const finalMax = Math.round(diffBaseInfo[d].maxPts * multVal) + evtBonusVal;
+            const hasBonus = multVal > 1 || evtBonusVal > 0;
+            smallEl.innerHTML = hasBonus
+                ? `<span style="color:#f59e0b; font-weight:bold;">最高 ${finalMax} 分 (活動加成)</span><br>${diffBaseInfo[d].desc}`
+                : `最高 ${finalMax} 分<br>${diffBaseInfo[d].desc}`;
+        }
+    });
+    selectDifficulty(availDiffs[0]);
+
+
     const diffCardElement = document.getElementById('diff-card');
     if (diffCardElement) {
        diffCardElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -315,12 +402,17 @@ function resetQuizSession() {
     const confirmBtn = document.getElementById('confirm-diff-btn');
     if (confirmBtn) {
         confirmBtn.disabled = false;
-        confirmBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> 確認選擇並開始閱讀';
+        confirmBtn.innerHTML = '<i class="fa-solid fa-bolt" style="margin-right: 6px;"></i> 拔劍！開啟試煉！';
         confirmBtn.className = 'btn btn-warning';
     }
 
 const previewBox = document.getElementById('difficulty-preview-box');
     if (previewBox) previewBox.style.display = 'none';
+
+    const qContainer = document.getElementById('questions-container');
+    if (qContainer) qContainer.classList.remove('quiz-blurred');
+    const blurNotice = document.getElementById('quiz-blur-notice');
+    if (blurNotice) blurNotice.style.display = 'none';
 
     const resultBox = document.getElementById('quiz-result');
     if (resultBox) {
@@ -328,6 +420,7 @@ const previewBox = document.getElementById('difficulty-preview-box');
         resultBox.innerHTML = '';
     }
 }
+
 
 // 返回篇章清單
 function goBackToArticleSelection() {
@@ -360,13 +453,13 @@ function selectDifficulty(diff) {
     const confirmBtn = document.getElementById('confirm-diff-btn');
 
     if (confirmBtn) {
-        confirmBtn.innerHTML = quizSession.isRetake ? '🔄 確認重做難度並開始閱讀' : '<i class="fa-solid fa-pen-to-square"></i> 確認選擇並開始閱讀';
+        confirmBtn.innerHTML = quizSession.isRetake ? '<i class="fa-solid fa-rotate" style="margin-right: 6px;"></i> 重新挑戰！開啟試煉' : '<i class="fa-solid fa-bolt" style="margin-right: 6px;"></i> 拔劍！開啟試煉！';
         confirmBtn.className = 'btn btn-warning';
         confirmBtn.onclick = confirmDifficulty;
     }
 
     if (article && article.content[diff] && previewBox) {
-        const diffMap = { low: '🟢 初階探索', medium: '🟡 進階理解', high: '🔴 高階思維' };
+        const diffMap = { low: '新手試煉 (Lv.1)', medium: '勇者挑戰 (Lv.2)', high: '魔王討伐 (Lv.3)' };
         previewTitle.innerText = `【預覽】${diffMap[diff]}`;
         previewContent.innerText = article.content[diff];
         previewBox.style.display = 'block';
@@ -407,7 +500,7 @@ function confirmDifficulty() {
     const confirmBtn = document.getElementById('confirm-diff-btn');
     if (confirmBtn) {
         confirmBtn.disabled = true;
-        confirmBtn.innerText = '✅ 任務進行中';
+        confirmBtn.innerHTML = '<i class="fa-solid fa-shield-halved" style="margin-right: 6px;"></i> 試煉進行中';
     }
 
     const previewBox = document.getElementById('difficulty-preview-box');
@@ -419,13 +512,13 @@ function confirmDifficulty() {
 
 let metaHtml = `<span class="status-tag tag-published">${escapeReadingUiHtml(article.category || '通識')}</span> `;
     if ((article.targetClasses || []).includes(currentUser.class)) {
-        metaHtml += `<span class="status-tag tag-recommend">⭐ 本班推薦</span> `;
+        metaHtml += `<span class="status-tag tag-recommend"><i class="fa-solid fa-star" style="margin-right: 4px;"></i> 本班試煉</span> `;
     }
     if (quizSession.isRetake) {
-        metaHtml += `<span class="status-tag" style="background:#fefce8; color:#a16207; border: 1px solid #fef08a;">🔄 重做挑戰中</span> `;
+        metaHtml += `<span class="status-tag" style="background:#fefce8; color:#a16207; border: 1px solid #fef08a;"><i class="fa-solid fa-rotate" style="margin-right: 4px;"></i> 重新挑戰中</span> `;
     }
     if (quizSession.isUpgradeBonusEarned) {
-        metaHtml += `<span class="status-tag tag-recommend" style="background:#f43f5e; color:white;">🔥 升級加分任務 (+10分)</span> `;
+        metaHtml += `<span class="status-tag tag-recommend" style="background:#f43f5e; color:white;"><i class="fa-solid fa-fire" style="margin-right: 4px;"></i> 升級懸賞 (+10分)</span> `;
     }
     document.getElementById('article-meta-badge').innerHTML = metaHtml;
 
@@ -437,8 +530,9 @@ let metaHtml = `<span class="status-tag tag-published">${escapeReadingUiHtml(art
     document.getElementById('quiz-card').style.display = 'block';
 
     renderQuestionsForCurrentSession();
-    startReadingTimer(article.times[quizSession.diff]);
+    startReadingTimer(article.times[quizSession.diff], article.blurMode || 'none');
 }
+
 
 
 
@@ -484,9 +578,37 @@ function renderQuestionsForCurrentSession() {
     container.innerHTML = tempHtml;
 }
 
-function startReadingTimer(seconds) {
-    let timeLeft = seconds;
+function updateQuizBlurState(timeLeft, unlockAtSec, blurMode) {
+    const qContainer = document.getElementById('questions-container');
+    if (!qContainer) return;
+
+    let notice = document.getElementById('quiz-blur-notice');
+    if (!notice && qContainer.parentNode) {
+        notice = document.createElement('div');
+        notice.id = 'quiz-blur-notice';
+        notice.className = 'quiz-blur-notice';
+        qContainer.parentNode.insertBefore(notice, qContainer);
+    }
+
+    const shouldBlur = (blurMode === 'half' || blurMode === 'full') && timeLeft > unlockAtSec;
+    if (shouldBlur) {
+        qContainer.classList.add('quiz-blurred');
+        if (notice) {
+            const waitSec = Math.max(0, timeLeft - unlockAtSec);
+            notice.innerHTML = `<i class="fa-solid fa-eye-slash" style="margin-right: 6px;"></i> 專注閱讀模式：請先細閱左側文章，題目將於 <strong>${waitSec}</strong> 秒後自動清晰解鎖。`;
+            notice.style.display = 'block';
+        }
+    } else {
+        qContainer.classList.remove('quiz-blurred');
+        if (notice) notice.style.display = 'none';
+    }
+}
+
+function startReadingTimer(seconds, blurMode = 'none') {
+    const totalSec = Number(seconds) || 0;
+    let timeLeft = totalSec;
     quizSession.timeSpentSeconds = 0;
+    const unlockAtSec = blurMode === 'half' ? Math.floor(totalSec / 2) : (blurMode === 'full' ? 0 : totalSec + 1);
     const submitBtn = document.getElementById('quiz-submit-btn');
     submitBtn.disabled = true;
 
@@ -496,8 +618,9 @@ function startReadingTimer(seconds) {
         const fmt = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         document.getElementById('timer-text').innerText = fmt;
         if (timeLeft > 0) {
-            submitBtn.innerText = `⏳ 請先細閱文章 (${fmt})`;
+            submitBtn.innerHTML = `<i class="fa-solid fa-hourglass-half" style="margin-right: 6px;"></i> 蓄力詠唱中 (${fmt})`;
         }
+        updateQuizBlurState(timeLeft, unlockAtSec, blurMode);
     }
 
     renderTime();
@@ -511,8 +634,8 @@ function startReadingTimer(seconds) {
             clearInterval(quizSession.timerInterval);
             quizSession.timerInterval = null;
             submitBtn.disabled = false;
-            submitBtn.innerText = '🚀 提交答案並進行素養診斷';
-            document.getElementById('pace-hint').innerText = '🎉 沉浸時間完成！可隨時作答。';
+            submitBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 6px;"></i> 發動攻擊！提交答案';
+            document.getElementById('pace-hint').innerHTML = '<i class="fa-solid fa-check-double" style="color: #10b981; margin-right: 6px;"></i> 蓄力完成！可隨時破解機關。';
         }
     }, 1000);
 }
@@ -524,6 +647,7 @@ function skipTimer() {
         clearInterval(quizSession.timerInterval);
         quizSession.timerInterval = null;
     }
+    updateQuizBlurState(0, 0, 'none');
     document.getElementById('timer-text').innerText = '00:00 (已略過)';
     const submitBtn = document.getElementById('quiz-submit-btn');
     submitBtn.disabled = false;
@@ -577,7 +701,12 @@ function submitQuiz() {
     }
 
     try {
+        const artObj = articlesCache[quizSession.articleKey] || {};
+        const mult = (artObj.scoreMultiplier !== undefined && artObj.scoreMultiplier !== null) ? Number(artObj.scoreMultiplier) : 1;
+        const evtBonus = (artObj.eventBonusPoints !== undefined && artObj.eventBonusPoints !== null) ? Number(artObj.eventBonusPoints) : 0;
+
         // 第一次提交（補答提示前，鎖定記錄第一反應作答選項）
+
         if (quizSession.attempts === 0) {
             quizSession.firstAttemptStatus = [];
             quizSession.initialOptionsPicked = [...pickedArr];
@@ -609,23 +738,24 @@ function submitQuiz() {
                 }
             });
 
-            if (allCorrect) {
+                if (allCorrect) {
                 quizSession.attempts = 2; // 首次即全對
-                let earned = questions.length * 10;
+                let earned = Math.round((questions.length * 10) * mult) + evtBonus;
                 let bonus = quizSession.isUpgradeBonusEarned ? 10 : 0;
                 earned += bonus;
                 finishArticleQuiz(earned, true, pickedArr, bonus);
             } else {
+
                 // 首答有錯，提供補答機會
                 quizSession.attempts = 1;
                 if (resultBox) {
                     resultBox.style.backgroundColor = '#fffbeb';
                     resultBox.style.border = '1px solid #fde68a';
                     resultBox.style.color = '#92400e';
-                    resultBox.innerHTML = `⚠️ <strong>發現部分題目尚未答對！</strong><br>已為您解鎖題目的「💡 思考線索」。您有 <strong>1 次補答機會</strong>（補答正確每題仍可獲 5 分），請參考提示後重新修正錯誤的題目！`;
+                    resultBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> <strong>機關尚未完全破解！</strong><br>已為您解鎖「<i class="fa-regular fa-lightbulb"></i> 智者線索」。您有 <strong>1 次補答機會</strong>（補答正確每題仍可獲 5 分），請參考線索後重新修正！`;
                 }
                 const submitBtn = document.getElementById('quiz-submit-btn');
-                if (submitBtn) submitBtn.innerText = '🔄 重新提交補答答案';
+                if (submitBtn) submitBtn.innerHTML = '<i class="fa-solid fa-rotate" style="margin-right: 6px;"></i> 再次發動攻擊！提交補答';
 
                 if (firstIncorrectIndex !== -1) {
                     const firstIncorrectElement = document.getElementById(`q-card-${firstIncorrectIndex}`);
@@ -661,6 +791,7 @@ function submitQuiz() {
                 if (hintDiv) hintDiv.style.display = 'none';
             });
 
+            totalEarned = Math.round(totalEarned * mult) + evtBonus;
             let bonus = quizSession.isUpgradeBonusEarned ? 10 : 0;
             totalEarned += bonus;
             finishArticleQuiz(totalEarned, false, pickedArr, bonus);
@@ -725,12 +856,12 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
         // 3. 處理「重做挑戰」的舊紀錄 ID 與需扣回的舊分數
         let oldSubmissionId = null;
         let oldScoreToDeduct = 0;
-        let resultMessage = `${isPerfect ? '🎉 <strong>完美首答滿分！</strong>' : '✅ <strong>閱讀挑戰完成！</strong>'}<br>本次作答共獲得：<strong>+${earned}</strong> 積分積點。`;
+        let resultMessage = `${isPerfect ? '<i class="fa-solid fa-crown" style="color: #eab308; margin-right: 6px;"></i> <strong>完美一擊！首答全破！</strong>' : '<i class="fa-solid fa-flag-checkered" style="margin-right: 6px;"></i> <strong>地下城試煉完成！</strong>'}<br>本次試煉共獲得：<strong>+${earned}</strong> 魔法金幣。`;
 
         if (quizSession.isRetake && quizSession.originalSubmission) {
             oldScoreToDeduct = parseInt(quizSession.originalSubmission.score) || 0;
             oldSubmissionId = quizSession.originalSubmission.id;
-            resultMessage = `🔄 <strong>重做挑戰成功完成！</strong><br>已從資料庫更新您的紀錄，並重新計入 <strong>+${earned}</strong> 分。`;
+            resultMessage = `<i class="fa-solid fa-rotate" style="margin-right: 6px;"></i> <strong>重新挑戰成功！</strong><br>已更新冒險紀錄，並重新計入 <strong>+${earned}</strong> 魔法金幣。`;
         }
 
         // 4. 呼叫新版交易 API（由伺服器讀取最新餘額後計算加減，並具備防重冪等鎖）
@@ -762,7 +893,7 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
 
         // 6. 寫入成功，清除待重試緩存並更新介面（對接全域 sanitizeHttpUrl 與 escapeHtml）
         quizSession.pendingFinishArgs = null;
-        if (submitButton) submitButton.innerText = '✅ 評測已完成';
+        if (submitButton) submitButton.innerHTML = '<i class="fa-solid fa-check" style="margin-right: 6px;"></i> 試煉已完成';
 
         const escapeSafe = escapeReadingUiHtml;
         const rawFullLink = (art && art.fullArticleLink) ? String(art.fullArticleLink).trim() : '';
@@ -770,13 +901,29 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
             ? window.sanitizeHttpUrl(rawFullLink)
             : (/^https?:\/\//i.test(rawFullLink) ? rawFullLink : '');
         const safeFullLink = validatedLink ? escapeSafe(validatedLink) : '';
-        const bonusMsg = upgradeBonus > 0 ? `<br><span style="color:#e11d48; font-weight:bold;">🚀 恭喜達成升級挑戰！額外獲得 +${upgradeBonus} 激勵積分！</span>` : '';
-        const linkBtnHtml = safeFullLink ? `<a href="${safeFullLink}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="margin-top:10px; margin-left:8px; text-decoration:none;">🔗 閱讀完整原文</a>` : '';
+        const bonusMsg = upgradeBonus > 0 ? `<br><span style="color:#e11d48; font-weight:bold;"><i class="fa-solid fa-fire" style="margin-right: 4px;"></i> 恭喜達成升級懸賞！額外獲得 +${upgradeBonus} 魔法金幣！</span>` : '';
+        const linkBtnHtml = safeFullLink ? `<a href="${safeFullLink}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="margin-top:10px; margin-left:8px; text-decoration:none;"><i class="fa-solid fa-book-atlas" style="margin-right: 4px;"></i> 查閱完整古籍</a>` : '';
         const libraryHtml = (art && art.libraryCallNumber) ? `
             <div style="margin-top:12px; padding: 10px; background: #fffbeb; border: 2px dashed #facc15; color: #92400e; border-radius: 8px; text-align: left;">
                 <i class="fa-solid fa-book" style="color:#d97706; font-size:1.2em; margin-right:6px;"></i>
                 <strong>好消息！本校圖書館有實體書。</strong><br>
                 歡迎同學前往圖書館借閱，索書號：<strong style="font-size:1.2em; background:#fde68a; padding:2px 8px; border-radius:4px; margin-left:6px;">${escapeSafe(art.libraryCallNumber)}</strong>
+            </div>` : '';
+
+        const unlockedList = Object.entries(articlesCache || {}).filter(([k, a]) =>
+            a && a.unlockAfterArticleId === quizSession.articleKey &&
+            (a.status === 'published' || (a.status === 'scheduled' && a.publishTime))
+        );
+        const unlockedHtml = unlockedList.length > 0 ? `
+            <div style="margin-top:12px; padding: 12px; background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 8px; text-align: left;">
+                <strong><i class="fa-solid fa-unlock-keyhole" style="margin-right: 6px;"></i> 恭喜！您已解鎖全新篇章：</strong>
+                <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px;">
+                    ${unlockedList.map(([uKey, uArt]) => `
+                        <button type="button" class="btn btn-warning btn-sm" onclick="jumpToUnlockedArticle('${escapeReadingUiJsStr(uKey)}')">
+                            🔓 立即前往挑戰《${escapeReadingUiHtml(uArt.title || '新篇章')}》
+                        </button>
+                    `).join('')}
+                </div>
             </div>` : '';
 
         const resultBox = document.getElementById('quiz-result');
@@ -788,11 +935,13 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
             resultBox.innerHTML = `
                 ${resultMessage}${bonusMsg}<br>
                 學年累計總積點：<strong>${currentUser.totalPoints}</strong> | 現可用點數：<strong>${currentUser.currentPoints}</strong>。<br>
-                <button type="button" class="btn btn-purple btn-sm" style="margin-top:10px;" onclick="handleNextArticleAfterCompletion()"><i class="fa-solid fa-book-open"></i> 繼續挑戰其他推薦篇章</button>
+                ${unlockedHtml}
+                <button type="button" class="btn btn-purple btn-sm" style="margin-top:10px;" onclick="handleNextArticleAfterCompletion()"><i class="fa-solid fa-book-open"></i> 繼續探索其他試煉卷軸</button>
                 ${linkBtnHtml}
                 ${libraryHtml}
             `;
         }
+
 
         // 7. 更新分數、徽章，並觸發連續滿分檢查
         updatePointsDisplay();
@@ -814,11 +963,11 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
         quizSession.isSubmitting = false;
         const errMsg = (error && error.message)
             ? error.message
-            : '儲存您的成績時發生網路錯誤，請檢查連線後重試。';
+            : '<i class="fa-solid fa-rotate" style="margin-right: 6px;"></i> 傳送失敗，請檢查連線後重試。';
         alert(`❌ 儲存失敗：\n\n${errMsg}`);
         if (submitButton) {
             submitButton.disabled = false;
-            submitButton.innerText = '🔄 儲存失敗，請重試';
+            submitButton.innerHTML = '<i class="fa-solid fa-rotate" style="margin-right: 6px;"></i> 傳送失敗，請重試';
         }
     }
 }
@@ -839,6 +988,15 @@ function handleNextArticleAfterCompletion() {
     document.getElementById('article-selection-card').style.display = 'block';
     document.getElementById('article-selection-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+function jumpToUnlockedArticle(targetKey) {
+    handleNextArticleAfterCompletion();
+    if (targetKey && articlesCache[targetKey]) {
+        selectArticle(targetKey);
+    }
+}
+window.jumpToUnlockedArticle = jumpToUnlockedArticle;
+
 
 // 統一判定學生對指定篇章的作答與重做資格（支援預建 Map 索引或陣列掃描，以毫秒比對）
 function getStudentArticleRetakeState(key, art, latestSubMap = null) {
