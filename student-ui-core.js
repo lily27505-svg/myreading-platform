@@ -175,6 +175,7 @@ function startStudentRealtimeSync(docId, username) {
 
     // 1. 監聽個人積分與帳號鎖定狀態 (users)
     const unsubUser = db.collection('users').doc(docId).onSnapshot(doc => {
+        if (typeof window.isSandboxMode === 'function' && window.isSandboxMode()) return;
         if (!doc.exists) return;
         const data = doc.data();
 

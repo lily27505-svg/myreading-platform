@@ -15,7 +15,7 @@
     <!-- ▲▲▲ Firebase SDK ▲▲▲ -->
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261203">
+    <link rel="stylesheet" href="style.css?v=20261204">
 
 </head>
 <body>
@@ -311,7 +311,7 @@
 <script src="firebase-init.js?v=20261202"></script>
 <script src="student-data.js?v=20261204"></script>
 <script src="store.js?v=20261119"></script>
-<script src="student-ui-core.js?v=20261204"></script>
+<script src="student-ui-core.js?v=20261207"></script>
 <script src="student-ui-reading.js?v=20261204"></script>
 <script src="student-ui-profile.js?v=20261204"></script>
 <script src="student-ui-store.js?v=20261204"></script>
@@ -326,6 +326,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!savedUser) return;
     
     // 2. 恢復 currentUser 狀態（若為模擬／測試模式則載入虛擬學生資料）
+    if (typeof ensureAnonymousFirebaseAuth === 'function') {
+        try {
+            await ensureAnonymousFirebaseAuth();
+        } catch (authErr) {
+            console.error("匿名認證失敗", authErr);
+        }
+    }
     const isSandbox = typeof window.isSandboxMode === 'function' && window.isSandboxMode();
     const demoProfile = isSandbox && typeof window.getDemoStudentProfile === 'function' ? window.getDemoStudentProfile() : null;
     if (isSandbox && demoProfile) {
@@ -334,7 +341,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sbBanner) sbBanner.style.display = 'flex';
     } else {
         try {
-            if (typeof ensureAnonymousFirebaseAuth === 'function') await ensureAnonymousFirebaseAuth();
             const userDoc = await window.dbFetchUser(savedUser);
             if (userDoc.exists) {
                 const userData = userDoc.data();
