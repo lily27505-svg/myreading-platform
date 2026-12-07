@@ -140,23 +140,23 @@ function renderStudentStore() {
         const imgHtml = safeImgUrl ? `<img src="${safeImgUrl}" alt="${displayItemName}" style="width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:10px;">` : '';
         const isBtnDisabled = item.stockInfo.available <= 0 || item.timeStatus !== 'available';
         
-        let btnText = '申請兌換';
+        let btnText = '兌換寶物';
         if (item.stockInfo.available <= 0) btnText = '已換罄';
         if (item.timeStatus === 'not_started') btnText = '未開放';
         if (item.timeStatus === 'expired') btnText = '兌換結束';
 
         // ✨ 判斷是否為熱門獎品 (被兌換超過 3 次即標示)
         const isHot = item.redeemedCount >= 3;
-        const hotBadge = isHot ? `<span style="position:absolute; top:-10px; right:-10px; background:#ef4444; color:white; padding:4px 8px; border-radius:12px; font-size:0.85em; font-weight:bold; box-shadow:0 4px 6px rgba(0,0,0,0.2); z-index:5;">🔥 熱門</span>` : '';
+        const hotBadge = isHot ? `<span style="position:absolute; top:-10px; right:-10px; background:#ef4444; color:white; padding:4px 8px; border-radius:12px; font-size:0.85em; font-weight:bold; box-shadow:0 4px 6px rgba(0,0,0,0.2); z-index:5;"><i class="fa-solid fa-fire" style="margin-right: 4px;"></i> 熱門</span>` : '';
 
         return `
             <div class="store-item" style="position:relative; ${item.timeStatus === 'available' ? '' : 'opacity:0.75; filter: grayscale(50%);'}">
                 ${hotBadge}
                 ${imgHtml}
-                ${item.stockInfo.available <= 5 && item.stockInfo.available > 0 && item.timeStatus === 'available' ? `<div class="stock-tag-warning">⚡ 僅剩 ${item.stockInfo.available} 件！</div>` : ''}
+                ${item.stockInfo.available <= 5 && item.stockInfo.available > 0 && item.timeStatus === 'available' ? `<div class="stock-tag-warning"><i class="fa-solid fa-bolt" style="margin-right: 4px;"></i> 僅剩 ${item.stockInfo.available} 件！</div>` : ''}
                 ${timeMsg}
                 <h4 style="margin: 0 0 6px 0;">${displayItemName}</h4>
-                <p style="color:#64748b; font-size: 0.9em;">所需現積分：<strong style="color:var(--warning);">${safeCostNum}</strong> 分</p>
+                <p style="color:#64748b; font-size: 0.9em;">所需金幣：<strong style="color:var(--warning);">${safeCostNum}</strong> </p>
                 <button type="button" class="btn btn-sm btn-warning" style="width:100%;" onclick="redeemReward('${safeIdJs}', '${safeItemNameJs}', ${safeCostNum})" ${isBtnDisabled ? 'disabled' : ''}>${btnText}</button>
             </div>
         `;
@@ -181,11 +181,11 @@ function renderStudentRedemptionHistory() {
     const rowsHtml = myLogs.map(log => {
         let statusHtml = '';
         if (log.status === 'completed') {
-            statusHtml = `<span class="status-tag" style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:4px; font-size:0.85em;">✅ 已領取</span>`;
+            statusHtml = `<span class="status-tag" style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:4px; font-size:0.85em;"><i class="fa-solid fa-check" style="margin-right: 4px;"></i> 已領取</span>`;
         } else if (log.status === 'cancelled') {
-            statusHtml = `<span class="status-tag" style="background:#fee2e2; color:#991b1b; padding:4px 8px; border-radius:4px; font-size:0.85em;">❌ 已取消 (退分)</span>`;
+            statusHtml = `<span class="status-tag" style="background:#fee2e2; color:#991b1b; padding:4px 8px; border-radius:4px; font-size:0.85em;"><i class="fa-solid fa-xmark" style="margin-right: 4px;"></i> 已取消 (退還金幣)</span>`;
         } else {
-            statusHtml = `<span class="status-tag" style="background:#fef3c7; color:#92400e; padding:4px 8px; border-radius:4px; font-size:0.85em;">⏳ 待領取</span>`;
+            statusHtml = `<span class="status-tag" style="background:#fef3c7; color:#92400e; padding:4px 8px; border-radius:4px; font-size:0.85em;"><i class="fa-solid fa-hourglass-half" style="margin-right: 4px;"></i> 待領取</span>`;
         }
 
         const safeCost = parseInt(log.costNum, 10) || 0;

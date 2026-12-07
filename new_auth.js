@@ -10,38 +10,16 @@ function isLoginPagePath(pathname) {
 }
 
 async function ensureAnonymousFirebaseAuth() {
-    if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') return;
-    const auth = firebase.auth();
-    if (auth.currentUser) return auth.currentUser;
-
-    // 單例鎖：避免 firebase-init.js 與頁面同時重複呼叫 signInAnonymously()
-    if (!window.__anonAuthPromise) {
-        window.__anonAuthPromise = new Promise((resolve, reject) => {
-            const timer = setTimeout(() => {
-                reject(new Error("Auth timeout (iOS Safari 連線逾時)"));
-            }, 6000);
-
-            const unsub = auth.onAuthStateChanged(user => {
-                if (user) {
-                    clearTimeout(timer);
-                    unsub();
-                    resolve(user);
-                } else {
-                    unsub();
-                    auth.signInAnonymously()
-                        .then(cred => { clearTimeout(timer); resolve(cred.user); })
-                        .catch(err => { clearTimeout(timer); reject(err); });
-                }
-            }, err => {
-                clearTimeout(timer);
-                reject(err);
-            });
-        }).catch(authErr => {
-            window.__anonAuthPromise = null;
-            console.warn("⚠️ Firebase Anonymous Auth 失敗或逾時：", authErr.code || authErr.message);
-        });
+    try {
+        if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+            const auth = firebase.auth();
+            if (!auth.currentUser) {
+                await auth.signInAnonymously();
+            }
+        }
+    } catch (authErr) {
+        console.warn("⚠️ Firebase Anonymous Auth 未啟用或失敗（將以過渡模式繼續）：", authErr.code || authErr.message, "\n提示：若需啟用 request.auth != null 規則，請至 Firebase Console > Authentication > Sign-in method 開啟「匿名」。");
     }
-    return window.__anonAuthPromise;
 }
 
 function checkAuthAndRoute() {
@@ -65,13 +43,15 @@ function checkAuthAndRoute() {
         initIdleLogoutMonitor();
     }
 
-    // 情況 B：已登入，但在登入頁 -> 自動跳轉至專屬後台
+
+    // 情況 B：已登入，但在登入頁 -> 自動跳轉至專屬後台（教師若正處於模擬學生模式則留在學生頁）
     if (savedUser && isLoggedIn && isLoginPagePath(currentPath)) {
         if (isIdleExpired()) {
             logout(true);
             return false;
         }
-        window.location.href = isTeacher ? 'teacher.html' : 'student.html';
+        var inDemo = typeof window.isSandboxMode === 'function' && window.isSandboxMode();
+        window.location.href = (isTeacher && !inDemo) ? 'teacher.html' : 'student.html';
         return false;
     }
 
@@ -177,10 +157,7 @@ try {
         const verifyFunc = window.dbVerifyUserLogin || (typeof dbVerifyUserLogin !== 'undefined' ? dbVerifyUserLogin : null);
         if (!verifyFunc) throw new Error("資料庫驗證函式遺失，請確認 student-data.js 有載入");
 
-            const { valid, userDoc } = await Promise.race([
-            verifyFunc(username, password),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("連線資料庫逾時，請檢查網路或重新整理再試")), 8000))
-        ]);
+        const { valid, userDoc } = await verifyFunc(username, password);
 
         if (!valid || !userDoc || !userDoc.exists) {
             window.safeStorage.removeItem('savedUsername');
@@ -309,6 +286,9 @@ function logout(isIdle = false) {
     window.safeStorage.removeItem('savedTeacherTab');
     window.safeStorage.removeItem('lastActivityTimestamp');
     window.safeStorage.removeItem('sessionIdlePass', true);
+    window.safeStorage.removeItem('isTestMode', true);
+    window.safeStorage.removeItem('isDemoMode', true);
+    window.safeStorage.removeItem('demoStudentProfile', true);
 
     if (isIdle && prevUsername && prevPassword) {
         window.safeStorage.setItem('idlePrefillUsername', prevUsername, true);
