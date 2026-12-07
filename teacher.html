@@ -206,6 +206,14 @@
                             <button type="button" class="btn btn-sm btn-secondary" style="white-space:nowrap;" onclick="resetLeaderboardPosterUrl()">🔄 重設首頁</button>
                         </div>
                     </div>
+                    <div>
+                        <label style="display:flex; align-items:center; gap:6px; font-size:0.85em; font-weight:bold; cursor:pointer; margin-bottom:4px;">
+                            <input type="checkbox" id="leaderboard-show-trend" checked onchange="renderTeacherLeaderboard()"> 📈 顯示排名升降（比較基準日）
+                        </label>
+
+>
+                        <input type="date" id="leaderboard-ref-date" class="form-control" style="width:auto;" onchange="renderTeacherLeaderboard()">
+                    </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" class="btn btn-sm btn-purple" onclick="openLeaderboardFullscreenPreview()">🖥️ 9:16 全螢幕預覽</button>
                         <button type="button" class="btn btn-sm btn-success" onclick="downloadLeaderboardPosterPNG()">📥 一鍵匯出 9:16 高清 PNG</button>

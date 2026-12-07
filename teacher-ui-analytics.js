@@ -1018,10 +1018,68 @@ function getLeaderboardRankedData() {
         return String(a.class || '').localeCompare(String(b.class || ''));
     });
 
+    const currentTop = students.slice(0, limit);
+    const showTrendEl = document.getElementById('leaderboard-show-trend');
+    const refDateEl = document.getElementById('leaderboard-ref-date');
+    if (refDateEl && !refDateEl.value) {
+        const d = new Date(Date.now() - 7 * 86400000);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        refDateEl.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    const showTrend = Boolean(showTrendEl && showTrendEl.checked && refDateEl && refDateEl.value);
+    if (showTrend) {
+        const refEndMs = (typeof window.parseTimestampMs === 'function')
+            ? window.parseTimestampMs(refDateEl.value + ' 23:59:59')
+            : new Date(refDateEl.value + 'T23:59:59').getTime();
+
+        const earnedAfterMap = {};
+        (studentSubmissionsCache || []).forEach(s => {
+            if (!s || s.isActive === false || !s.username) return;
+            const subMs = (typeof window.parseTimestampMs === 'function')
+                ? window.parseTimestampMs(s.submittedAt)
+                : 0;
+            if (subMs > refEndMs) {
+                earnedAfterMap[s.username] = (earnedAfterMap[s.username] || 0) + (Number(s.score) || 0);
+            }
+        });
+
+        const pastRanked = students.map(u => {
+            const curPts = Number(u.totalPoints !== undefined && u.totalPoints !== null ? u.totalPoints : 0);
+            const pastPts = Math.max(0, curPts - (earnedAfterMap[u.username] || 0));
+            return { username: u.username, pastPts: pastPts };
+        }).sort((a, b) => b.pastPts - a.pastPts).slice(0, limit);
+
+        const prevRankMap = {};
+        pastRanked.forEach((item, idx) => {
+            if (item.pastPts > 0) prevRankMap[item.username] = idx + 1;
+        });
+
+        currentTop.forEach((u, idx) => {
+            const curRank = idx + 1;
+            const prevRank = prevRankMap[u.username];
+            if (!prevRank) {
+                u._trend = { type: 'new', text: '🆕 新上榜', color: '#fbbf24' };
+            } else if (prevRank > curRank) {
+                u._trend = { type: 'up', text: `▲ +${prevRank - curRank}`, color: '#22c55e' };
+            } else if (prevRank < curRank) {
+                u._trend = { type: 'down', text: `▼ -${curRank - prevRank}`, color: '#ef4444' };
+            } else {
+                u._trend = { type: 'same', text: '➖', color: '#94a3b8' };
+            }
+        });
+    } else {
+        currentTop.forEach(u => { u._trend = null; });
+    }
+
     return {
         title: customTitle,
         scopeLabel: scopeLabel,
-        list: students.slice(0, limit)
+        showTrend: showTrend,
+        refDate: refDateEl ? refDateEl.value : '',
+        list: currentTop
     };
 }
 
@@ -1072,10 +1130,14 @@ function renderTeacherLeaderboard() {
         const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
         const pts = Number(st.totalPoints !== undefined && st.totalPoints !== null ? st.totalPoints : 0);
         const seatStr = st.seat ? ` (${escapeAnalyticsHtml(st.seat)}號)` : '';
+        const trendHtml = st._trend
+            ? ` <span style="font-size:0.85em; font-weight:bold; color:${st._trend.color}; margin-left:6px;">${st._trend.text}</span>`
+            : '';
+
         return `<tr>
             <td style="text-align:center; font-weight:bold; font-size:1.1em;">${medal}</td>
             <td><strong>${escapeAnalyticsHtml(st.class || '')}</strong>${seatStr}</td>
-            <td><strong>${escapeAnalyticsHtml(st.name || st.username)}</strong></td>
+            <td><strong>${escapeAnalyticsHtml(st.name || st.username)}</strong>${trendHtml}</td>
             <td style="text-align:right; font-weight:bold; color:#b45309;">🪙 ${pts}</td>
         </tr>`;
     }).join('');
@@ -1211,11 +1273,22 @@ function generateLeaderboardPosterCanvas() {
         const classSeat = `${st.class || ''}${st.seat ? ' ' + st.seat + '號' : ''}`;
         ctx.fillText(classSeat, 255, centerY + 24, 430);
 
+        // 排名升降標籤（若有開啟）
+        if (st._trend) {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = st._trend.color;
+            ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+            ctx.fillText(st._trend.text, 700, centerY, 150);
+        }
+
+
+
         // 累積金幣
         ctx.textAlign = 'right';
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 44px "PingFang HK", "Microsoft JhengHei", sans-serif';
         ctx.fillText(`🪙 ${pts}`, 955, centerY, 240);
+
     });
 
     // 底部 QR Code 與落款
