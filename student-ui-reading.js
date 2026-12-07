@@ -390,8 +390,10 @@ function resetQuizSession() {
         initialOptionsPicked: [],
         isUpgradeBonusEarned: false,
         timerInterval: null,
-        timeSpentSeconds: 0
+        timeSpentSeconds: 0,
+        startTimeMs: 0
     };
+
 
     // 恢復 UI 控制項狀態
     document.querySelectorAll('.diff-btn').forEach(btn => {
@@ -608,6 +610,7 @@ function startReadingTimer(seconds, blurMode = 'none') {
     const totalSec = Number(seconds) || 0;
     let timeLeft = totalSec;
     quizSession.timeSpentSeconds = 0;
+    quizSession.startTimeMs = Date.now();
     const unlockAtSec = blurMode === 'half' ? Math.floor(totalSec / 2) : (blurMode === 'full' ? 0 : totalSec + 1);
     const submitBtn = document.getElementById('quiz-submit-btn');
     submitBtn.disabled = true;
@@ -839,8 +842,11 @@ async function finishArticleQuiz(earned, isPerfect, pickedArr, upgradeBonus = 0)
             articleKey: quizSession.articleKey,
             articleTitle: art.title || '',
             diff: quizSession.diff,
-            timeSec: quizSession.timeSpentSeconds || 0,
+            timeSec: quizSession.startTimeMs
+                ? Math.max(0, Math.round((Date.now() - quizSession.startTimeMs) / 1000))
+                : (quizSession.timeSpentSeconds || 0),
             score: earned,
+
             isPerfect: isPerfect,
             upgradeBonus: upgradeBonus,
             submittedAt: typeof getFormattedCurrentDate === 'function' ? getFormattedCurrentDate() : new Date().toLocaleString('sv-SE').replace('T', ' '),
