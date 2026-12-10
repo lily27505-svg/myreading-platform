@@ -508,6 +508,13 @@ function confirmDifficulty() {
     const previewBox = document.getElementById('difficulty-preview-box');
     if (previewBox) previewBox.style.display = 'none';
 
+    const resetImgBox = document.getElementById('article-image-container');
+    if (resetImgBox) {
+        resetImgBox.style.display = 'none';
+        resetImgBox.innerHTML = '';
+    }
+
+
     const article = articlesCache[quizSession.articleKey];
     const text = article.content[quizSession.diff];
     document.getElementById('article-title').innerText = article.title;
@@ -524,7 +531,27 @@ let metaHtml = `<span class="status-tag tag-published">${escapeReadingUiHtml(art
     }
     document.getElementById('article-meta-badge').innerHTML = metaHtml;
 
+    const articleImgBox = document.getElementById('article-image-container');
+    if (articleImgBox) {
+        const rawImgUrl = (article && article.imageUrl) ? String(article.imageUrl).trim() : '';
+        const safeImgUrl = (typeof window.sanitizeHttpUrl === 'function')
+            ? window.sanitizeHttpUrl(rawImgUrl)
+            : (/^https?:\/\//i.test(rawImgUrl) ? rawImgUrl : '');
+        if (safeImgUrl) {
+            const safeCaption = article.imageCaption ? escapeReadingUiHtml(article.imageCaption) : '';
+            const safeAlt = escapeReadingUiHtml(article.imageCaption || article.title || '文章配圖');
+            articleImgBox.innerHTML = `<img src="${escapeReadingUiHtml(safeImgUrl)}" alt="${safeAlt}" loading="lazy">` +
+                (safeCaption ? `<div class="article-image-caption">${safeCaption}</div>` : '');
+            articleImgBox.style.display = 'block';
+        } else {
+            articleImgBox.innerHTML = '';
+            articleImgBox.style.display = 'none';
+        }
+    }
+
+
     document.getElementById('article-body').innerText = text;
+
     document.getElementById('current-word-count').innerText = `篇章字數: ${text.length} 字`;
 
     document.getElementById('quiz-placeholder').style.display = 'none';

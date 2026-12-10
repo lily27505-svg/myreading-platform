@@ -119,11 +119,22 @@ const contentObj = art.content || {};
         : '無（依年級推薦）';
     const safeLastModified = escapeArticleUiHtml(art.lastModified || '-');
 
+    const safeImgUrl = (typeof window.sanitizeHttpUrl === 'function')
+        ? window.sanitizeHttpUrl(art.imageUrl || '')
+        : (/^https?:\/\//i.test(String(art.imageUrl || '').trim()) ? String(art.imageUrl).trim() : '');
+    const imgPreviewHtml = safeImgUrl
+        ? `<div style="margin-bottom:12px; text-align:center; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+               <img src="${escapeArticleUiHtml(safeImgUrl)}" alt="${escapeArticleUiHtml(art.imageCaption || art.title || '文章配圖')}" style="max-width:100%; max-height:260px; border-radius:6px; object-fit:contain;">
+               ${art.imageCaption ? `<div style="font-size:0.85em; color:#64748b; margin-top:6px;">${escapeArticleUiHtml(art.imageCaption)}</div>` : ''}
+           </div>`
+        : '';
+
     let html = `
         <div style="background:#f8fafc; padding:10px 14px; border-radius:6px; margin-bottom:12px; border:1px solid #e2e8f0;">
             ⭐ <strong>推薦優先班級：</strong> ${safeTargetClasses} | 
             🕒 <strong>最後修訂日期：</strong> ${safeLastModified}
         </div>
+        ${imgPreviewHtml}
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px;">
             <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:8px;">
                 <h5 style="margin:0 0 6px 0; color:#166534;">🟢 初階文本 (~150字)</h5>
@@ -644,6 +655,11 @@ function startNewArticleCreation() {
     document.getElementById('new-art-time-high').value = '300';
     document.getElementById('new-art-link').value = '';
     document.getElementById('new-art-call-number').value = '';
+    const newImgUrlInput = document.getElementById('new-art-image-url');
+    if (newImgUrlInput) newImgUrlInput.value = '';
+    const newImgCapInput = document.getElementById('new-art-image-caption');
+    if (newImgCapInput) newImgCapInput.value = '';
+
     
     document.getElementById('new-art-status').value = 'published';
     document.getElementById('new-art-publish-time').value = '';
@@ -724,6 +740,11 @@ function editArticle(key) {
     document.getElementById('new-art-time-high').value = artTimes.high || 300;
     document.getElementById('new-art-link').value = art.fullArticleLink || '';
     document.getElementById('new-art-call-number').value = art.libraryCallNumber || '';
+    const editImgUrlInput = document.getElementById('new-art-image-url');
+    if (editImgUrlInput) editImgUrlInput.value = art.imageUrl || '';
+    const editImgCapInput = document.getElementById('new-art-image-caption');
+    if (editImgCapInput) editImgCapInput.value = art.imageCaption || '';
+
     
     document.getElementById('new-art-status').value = art.status || 'published';
     document.getElementById('new-art-publish-time').value = art.publishTime || '';
@@ -851,7 +872,9 @@ async function handlePublishArticle(e) {
             allowRetake: document.getElementById('new-art-allow-retake').checked,
 
             fullArticleLink: document.getElementById('new-art-link').value.trim(),
-            libraryCallNumber: document.getElementById('new-art-call-number').value.trim(), 
+            libraryCallNumber: document.getElementById('new-art-call-number').value.trim(),
+            imageUrl: (document.getElementById('new-art-image-url') && document.getElementById('new-art-image-url').value.trim()) || null,
+            imageCaption: (document.getElementById('new-art-image-caption') && document.getElementById('new-art-image-caption').value.trim()) || null,
             content: {
                 low: document.getElementById('new-art-content-low').value.trim(),
                 medium: document.getElementById('new-art-content-med').value.trim(),
@@ -879,6 +902,11 @@ async function handlePublishArticle(e) {
         if (typeof populateStudentArticleDropdown === 'function') {
             populateStudentArticleDropdown();
         }
+
+        if (articleData.status !== 'unpublished' && typeof openClassroomPostModal === 'function') {
+            openClassroomPostModal(articleData);
+        }
+
 
     } catch (error) {
         console.error("儲存文章時發生 Firebase 錯誤：", error);
@@ -1791,4 +1819,117 @@ function exportWorksheetAsDocx(articleKey, diff, isAnswerKey = false) {
         alert("抱歉，匯出 Word 檔案時發生錯誤。");
     }
 }
+
+let _lastClassroomArticleData = null;
+
+function openClassroomPostModal(articleData) {
+    const modal = document.getElementById('classroom-post-assistant-modal');
+    if (!modal || !articleData) return;
+
+    _lastClassroomArticleData = articleData;
+    const typeSelect = document.getElementById('classroom-post-type');
+    if (typeSelect) typeSelect.value = 'announcement';
+
+    updateClassroomPromptPreview();
+    modal.style.display = 'flex';
+}
+
+function updateClassroomPromptPreview() {
+    const textarea = document.getElementById('classroom-prompt-textarea');
+    const articleData = _lastClassroomArticleData;
+    if (!textarea || !articleData) return;
+
+    const typeSelect = document.getElementById('classroom-post-type');
+    const postType = typeSelect ? typeSelect.value : 'announcement';
+
+    const availDiffs = (Array.isArray(articleData.availableDifficulties) && articleData.availableDifficulties.length > 0)
+        ? articleData.availableDifficulties
+        : ['low', 'medium', 'high'];
+    const mult = (articleData.scoreMultiplier !== undefined && articleData.scoreMultiplier !== null) ? Number(articleData.scoreMultiplier) : 1;
+    const bonus = (articleData.eventBonusPoints !== undefined && articleData.eventBonusPoints !== null) ? Number(articleData.eventBonusPoints) : 0;
+
+    const diffBasePts = { low: 30, medium: 40, high: 50 };
+    const diffNames = { low: '🌿 新手試煉 (Lv.1 初階)', medium: '🔥 勇者挑戰 (Lv.2 進階)', high: '👑 魔王討伐 (Lv.3 高階)' };
+    const diffLines = availDiffs.map(d => {
+        const pts = Math.round((diffBasePts[d] || 30) * mult) + bonus;
+        return `- ${diffNames[d] || d}：最高可獲 ${pts} 魔法金幣`;
+    }).join('\n');
+
+    const studentUrl = window.location.origin + window.location.pathname.replace(/teacher\.html.*$/, 'student.html');
+    const publishNote = (articleData.status === 'scheduled' && articleData.publishTime)
+        ? `（預計開放時間：${String(articleData.publishTime).replace('T', ' ')}）`
+        : '（現已開放挑戰）';
+    const eventNote = articleData.isEvent ? '\n- 特別活動：🎉 限時活動任務（含額外金幣加成）' : '';
+    const taskInfoBlock = [
+        '【任務資訊】',
+        `- 篇章名稱：《${articleData.title || '新閱讀篇章'}》${publishNote}`,
+        `- 文章範疇：${articleData.category || '閱讀理解'}`,
+        `- 平台登入連結：${studentUrl}`,
+        '- 開放難度與獎勵金幣：',
+        diffLines + eventNote
+    ];
+
+    if (postType === 'question') {
+        textarea.value = [
+            '你是一位親切、懂學生心理的香港中學中文科老師。請幫我撰寫一則發佈在 Google Classroom「課業 → 建立 → 問題 (Question)」的晨讀任務，目的是用問題做誘因，吸引學生先撳入連結睇文再投票回報。',
+            '',
+            ...taskInfoBlock,
+            '',
+            '【核心公式】[有好奇心／貼身嘅問題] ＋ [指示：先睇連結邊部分再投票] ＋ [清晰唔重疊嘅 4 個選擇題選項]',
+            '',
+            '【輸出格式與要求】',
+            '1. **問題標題（1 行）**：要具體、有代入感或好奇心，避開「你有咩感想？」等功課式問法（可圍繞「儲分換禮物進度」或「今篇主題估計／偏好」發問）。',
+            '2. **問題指示（約 100-140 字）**：',
+            '   - 用短句寫明連結用途與兩步操作：① 撳連結入「閱讀地下城」完成《篇名》；② 返嚟呢度揀一個選項即完成（註明只需約 3-5 分鐘，減低門檻）。',
+            '   - 以簡潔 bullet 列出開放難度與最高金幣獎勵，並把平台連結放在當眼位置。',
+            '3. **建議選擇題選項（4 個，供我直接貼入 Classroom 選擇題）**：選項必須互斥、零壓力、唔重疊，請從以下三種角度中選最貼切的一組來改寫（每項 10-18 字）：',
+            '   - 角度 A（睇文賺積分）：已經入去睇文賺咗積分 / 打算揀一篇短文即刻睇 / 諗緊換邊份禮物，順便睇文儲分 / 遲少少得閒先入去睇',
+            '   - 角度 B（禮物目標衝分）：目標差少少就換到心水禮物 / 啱啱開始儲分，想快啲開張 / 睇完先決定換邊款禮物 / 暫時未有特定目標，隨緣睇文',
+            '   - 角度 C（睇完輕量互動）：睇完啦，覺得幾好睇／實用 / 睇完啦，最鍾意入面某個重點 / 睇緊／睇咗一半，遲啲睇埋 / 未睇，而家就撳連結去睇',
+            '4. 語氣親切有遊戲感，適度加入 Emoji，全文使用繁體中文（香港書面語）。'
+        ].join('\n');
+    } else {
+        textarea.value = [
+            '你是一位親切、懂學生心理的香港中學中文科老師。請幫我撰寫一則發佈在 Google Classroom 的晨讀任務公告，目的是讓學生在手機通知預覽第一眼就被吸引，並立即撳入連結。',
+            '',
+            ...taskInfoBlock,
+            '',
+            '【核心公式】[吸睛重點／好處] ＋ [新任務講咩／同我咩關係] ＋ [撳連結做單一步行動]',
+            '',
+            '【貼文要求】',
+            '1. **首句一定要有鉤子**：手機通知只顯示頭十幾個字，嚴禁用「有新文章啦」、「各位同學注意」等空泛開頭！必須直接放最吸睛的重點、好奇點或金幣利益（例如：「🔥 衝分快車：《篇名》限時／新關卡開啟，最高拎 XX 金幣！」）。',
+            '2. **1-2 句講明內容與好處**：簡短交代今篇類型／看點，以及對學生的好處（例如：幾分鐘讀完、幫手儲分換魔法寶庫禮物）。',
+            '3. **短小易讀（2-3 點 bullet）**：用簡潔點列列出開放難度與最高金幣，絕不寫成密麻麻一大段。',
+            '4. **單一明確行動指令＋連結放當眼處**：結尾只給一個清晰指令（例如：「👇 立即撳下面連結，揀好難度開始挑戰！」），緊接放上平台登入連結。',
+            '5. 全文約 120-160 字，語氣活潑有遊戲感，適度加 Emoji，使用繁體中文（香港書面語）。'
+        ].join('\n');
+    }
+}
+
+
+function closeClassroomPostModal() {
+    const modal = document.getElementById('classroom-post-assistant-modal');
+    if (modal) modal.style.display = 'none';
+}
+
+function copyClassroomPrompt() {
+    const textarea = document.getElementById('classroom-prompt-textarea');
+    if (!textarea) return;
+    const textToCopy = textarea.value;
+    const fallbackCopy = () => {
+        textarea.select();
+        textarea.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        if (ok) alert('✅ 已複製 Google Classroom 貼文 Prompt！');
+        else alert('複製失敗，請手動全選複製。');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy)
+            .then(() => alert('✅ 已複製 Google Classroom 貼文 Prompt！'))
+            .catch(() => fallbackCopy());
+    } else {
+        fallbackCopy();
+    }
+}
+
 

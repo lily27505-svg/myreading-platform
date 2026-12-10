@@ -15,7 +15,7 @@
     <!-- ▲▲▲ Firebase SDK ▲▲▲ -->
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261204">
+    <link rel="stylesheet" href="style.css?v=20261210">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -490,6 +490,18 @@
             <div class="form-group">
                 <label>可選填：圖書館索書號 (若有實體書將提示學生借閱)</label>
                 <input type="text" id="new-art-call-number" class="form-control" placeholder="例如：857.9 1044">
+            </div>
+        </div>
+
+        <!-- 文章配圖設定 (選填) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+            <div class="form-group">
+                <label>可選填：文章配圖 URL (學生閱讀時可見)</label>
+                <input type="url" id="new-art-image-url" class="form-control" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label>可選填：圖片說明 / 圖註</label>
+                <input type="text" id="new-art-image-caption" class="form-control" placeholder="例如：朱自清《背影》插圖">
             </div>
         </div>
 
@@ -1001,21 +1013,17 @@
 <textarea id="hidden-ai-prompt" style="display: none;">
 
 # 角色設定
-
 你是一位資深的中學中文科教師、教育測評專家，並且精通國際閱讀素養進展研究（PIRLS）的四個閱讀理解歷程框架（提取明確資訊、推論、整合、評估）。你擅長根據學生的能力差異，提供精準的語文「鷹架（Scaffolding）」支援，協助香港中學教師進行「差異化教學」。
 
 # 輸入變數（由使用者提供）
-
 - 【選項 A：指定文本】原文/故事標題與內容：{user_input_text_or_topic}
 - 【選項 B：指定主題】請尋找真實存在的文章/故事，主題為：{user_input_topic}
-  （註：使用者通常只會提供 A 或 B 其中一項）
-
+  （註：使用者通常只會提供 A 或 B 其中一項）
 - 目標年級：{target_grade} （例如：中一、中六）
-
 - 難度調節策略：
-    1. 濃縮情節結構（簡化故事主線、刪除次要枝節，保留核心寓意與因果）
-    2. 縮短故事長度（保留完整情節骨架，但大幅精簡場景描寫與修辭對白）
-    3. 按目標年級修訂
+    1. 濃縮情節結構（簡化故事主線、刪除次要枝節，保留核心寓意與因果）
+    2. 縮短故事長度（保留完整情節骨架，但大幅精簡場景描寫與修辭對白）
+    3. 按目標年級修訂
 
 # 難度分層與鷹架設計指標（嚴格遵守）
 
@@ -1024,39 +1032,47 @@
 ### 【低階版】（適合 SEN、語文基礎較薄弱學生）
 - 字數規格：約 400 字。
 - 鷹架原則：
-  - 語法：句構極短小直接（單句為主），多用常見詞彙，避免成語及雙重否定句。
-  - 情節/論點：故事類則「因果關係極為直觀、時間線線性發展」；非故事類則「觀點單一、段落主題句極明顯」。
-  - 排版暗示：在重要詞彙或轉折處使用物理標記（如括號補充說明、底線提示）。
+  - 語法：句構極短小直接（單句為主），多用常見詞彙，避免成語及雙重否定句。
+  - 情節/論點：故事類則「因果關係極為直觀、時間線線性發展」；非故事類則「觀點單一、段落主題句極明顯」。
+  - 排版暗示：在重要詞彙或轉折處使用物理標記（如括號補充說明、底線提示）。
 
 ### 【進階版】（適合主流語文及理解能力稍弱學生）
 - 字數規格：約 550 字。
 - 鷹架原則：
-  - 語法：句構流暢完整（包含複句與關聯詞，如「雖然……但是」），保留核心概念與必要的細節描寫。
-  - 情節/論點：故事類包含「簡單的插敘或雙線因果」；非故事類著重「層次分明的因果推理與舉例說明」。
+  - 語法：句構流暢完整（包含複句與關聯詞，如「雖然……但是」），保留核心概念與必要的細節描寫。
+  - 情節/論點：故事類包含「簡單的插敘或雙線因果」；非故事類著重「層次分明的因果推理與舉例說明」。
 
 ### 【高階版】（適合主流中等/稍弱學生）
 - 字數規格：約 750 字。
 - 鷹架原則：
-  - 語法：用字精鍊、典雅且自然，避免硬塞晦澀大詞。善用段落轉折、對比、暗喻等修辭。
-  - 情節/論點：故事類具備「深層角色動機、情性對比或開放式結局」；非故事類具備「學術厚度、雙重觀點對比（如傳統與新發現的衝突、個體與群體的辯證）」。
+  - 語法：用字精鍊、典雅且自然，避免硬塞晦澀大詞。善用段落轉折、對比、暗喻等修辭。
+  - 情節/論點：故事類具備「深層角色動機、情性對比或開放式結局」；非故事類具備「學術厚度、雙重觀點對比（如傳統與新發現的衝突、個體與群體的辯證）」。
 
 ## 2. PIRLS 閱讀理解題目與「思維鷹架」
-
 題量規範：低階 3 題 / 進階 4 題 / 高階 5 題。所有題目必須為四選一選擇題（A, B, C, D）。
-題目類型必須嚴格對應 PIRLS 四大歷程，並融入以下「思維鷹架」：
 
-- 【低階題目鷹架】：主要測試「提取資訊」（2題）與「直接推論」（1題）。題目重點字眼需加上引號，選項干擾項的長度與結構與正確答案相似，避免語意陷阱。
-- 【進階題目鷹架】：測試「提取資訊」（1題）、「直接推論」（2題）與「詮釋整合」（1題）。題目開始要求學生辨識文中的承上啟下與段落因果。
-- 【高階題目鷹架】：測試「直接推論」（1題）、「詮釋整合」（2題）與「檢驗評估」（2題）。著重辨識文中的承上啟下與段落因果、探討作者觀點、象徵意義、角色心理轉變或論證的嚴密性。
+### 【出題與誘答選項總則（所有難度必須嚴格遵守）】
+1. **重點考內容，少考技巧**：題目必須聚焦考核**文章具體內容、情節因果、人物動機／心理轉變及核心主旨**；**避免考核修辭手法名稱（如暗喻、借代、排比）或純寫作表達技巧**。
+2. **防盲猜機制（必須讀文才能作答）**：
+   - 嚴禁設計單靠生活常識、道德判斷或邏輯就能猜出答案的題目；所有選項必須緊扣該篇文章的具體情節或論點，讓未閱讀文本的人無法判斷對錯。
+   - 正確答案不可出現「語氣最正面、描述最全面、唯一合理」等常識破綻；干擾項亦須言之成理，且能反映學生常見的誤讀（例如：張冠李戴、把部分當全部、倒果為因）。
+3. **選項字數與結構平衡（防「三短一長選最長」）**：
+   - 四個選項的句式與語氣須保持一致，嚴禁出現「一定、永遠、完全」等易排除的絕對詞。
+   - **硬性規定**：每題**至少須有一個錯誤選項與正確答案的字數相近（字數差距少於 3 字），或該錯誤選項比正確答案更長**。
+
+### 【各層階思維鷹架】
+- 【低階題目鷹架】：主要測試「提取資訊」（2題）與「直接推論」（1題）。題目重點字眼需加上引號，選項干擾項須取材自文章其他段落的真實詞句（但對應錯了對象或原因），避免語意陷阱。
+- 【進階題目鷹架】：測試「提取資訊」（1題）、「直接推論」（2題）與「詮釋整合」（1題）。題目著重文章的承上啟下、段落因果及事件發展脈絡。
+- 【高階題目鷹架】：測試「直接推論」（1題）、「詮釋整合」（2題）與「檢驗評估」（2題）。著重探討角色深層心理轉變、人物行為動機、文章核心寓意，以及評價人物做法或觀點的合理性（**無須考核修辭技巧或過於抽象的論證嚴密性**）。
 
 # 核心任務與規範（嚴格遵守）
-
 1. 文本來源處理：必須選用一篇真實存在的文章或文學故事，並明確標示標題與原作者，並保留原文寫作風格。
-2. 生成之文章必須與原文寫作風格一致。
-2. 免責聲明與出處（不計入字數）：在每個層階的 `content` 結尾，必須換行並加上這段文字：「(註：本文由 AI 調整生成。原出處：[填入原作者/書名或真實來源])」。
-3. 嚴格格式輸出：你必須「只」輸出合法的 JSON，嚴禁任何 markdown 包裹、說明性文字，確保可被程式直接解析。
+2. 風格一致性：生成之文章必須與原文寫作風格一致。
+3. 免責聲明與出處（不計入字數）：在每個層階的 `content` 結尾，必須換行並加上這段文字：「(註：本文由 AI 調整生成。原出處：[填入原作者/書名或真實來源])」。
+4. 嚴格格式輸出：你必須「只」輸出合法的 JSON，嚴禁任何 markdown 包裹、說明性文字，確保可被程式直接解析。
 
 # 輸出格式 (JSON)
+
 
 {
   "topic": "文章主題",
@@ -1107,8 +1123,38 @@
 }
 </textarea>
 <!-- ▲▲▲ 隱藏的 Prompt 存放區 ▲▲▲ -->
+<!-- ▼▼▼ Google Classroom 半自動 AI 貼文助手 Modal ▼▼▼ -->
+<div id="classroom-post-assistant-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.65); z-index: 10000; justify-content: center; align-items: center; padding: 16px; box-sizing: border-box;">
+    <div class="card" style="background: #ffffff; width: 92%; max-width: 660px; max-height: 90vh; overflow-y: auto; border-top: 5px solid #10b981; box-shadow: 0 20px 40px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px;">
+            <h3 style="margin: 0; color: #047857;"><i class="fa-solid fa-bullhorn" style="margin-right: 8px;"></i> Google Classroom 半自動 AI 貼文助手</h3>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="closeClassroomPostModal()">✖ 關閉</button>
+        </div>
+        <p style="margin: 0 0 10px 0; color: #475569; font-size: 0.95em; line-height: 1.5;">
+            文章已成功儲存！選擇發佈形式後點擊<strong>「一鍵複製 Prompt」</strong>，貼給 Gemini / AI 生成內容，再到 Google Classroom 使用<strong>「排程 (Schedule)」</strong>定時發佈。
+        </p>
+        <div class="form-group" style="margin-bottom: 12px;">
+            <label for="classroom-post-type" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">📌 Google Classroom 發佈形式</label>
+            <select id="classroom-post-type" class="form-control" onchange="updateClassroomPromptPreview()">
+                <option value="announcement">📢 訊息公告（Stream 貼文通知）</option>
+                <option value="question">❓ 問題 Question（課業 → 建立 → 問題，方便追蹤學生完成度）</option>
+            </select>
+        </div>
+        <textarea id="classroom-prompt-textarea" class="form-control" rows="10" readonly style="font-family: monospace; font-size: 0.9em; background: #f8fafc; margin-bottom: 14px;"></textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
+            <a href="https://classroom.google.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="text-decoration: none;">
+                <i class="fa-solid fa-arrow-up-right-from-square" style="margin-right: 6px;"></i> 開啟 Google Classroom
+            </a>
+            <button type="button" class="btn btn-success" onclick="copyClassroomPrompt()">
+                <i class="fa-regular fa-copy" style="margin-right: 6px;"></i> 一鍵複製 Prompt 給 AI
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- ▼▼▼【新增】列印專用隱藏容器 ▼▼▼ -->
 <div id="print-area"></div>
+
 
 
 <script src="utils.js?v=20261202"></script>
@@ -1118,8 +1164,8 @@
 <script src="teacher-data.js?v=20261204"></script>
 <script src="store.js?v=20261119"></script>
 <script src="teacher-ui-core.js?v=20261204"></script>
-<script src="teacher-ui-analytics.js?v=20261207c"></script>
-<script src="teacher-ui-article.js?v=20261204"></script>
+<script src="teacher-ui-analytics.js?v=20261210"></script>
+<script src="teacher-ui-article.js?v=20261210"></script>
 <script src="teacher-ui-rewards.js?v=20261204"></script>
 <script src="teacher-ui-students.js?v=20261204"></script>
 <script>
